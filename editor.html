@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Contrails — Map Creator</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <script src="js/jquery.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="editorPage">
+    <div class="siteBanner">
+        <h1><b class="c5">Con</b><b class="c6">trails</b></h1>
+    </div>
+    <div id="mapEditorModal" class="mapEditorModal" style="display:flex">
+        <div class="mapEditorBox">
+            <a href="index.html" class="close">&times;</a>
+            <h2>Map Creator</h2>
+            <div class="editorWrap">
+                <canvas id="mapEditorCanvas" width="1000" height="720"></canvas>
+                <div class="toolPanel">
+                    <a href="index.html" class="backToGame">&larr; Back to game</a>
+                    <div class="toolGroup">
+                        <label>Brush</label>
+                        <button class="tool active" data-tool="pink">Pink wall</button>
+                        <button class="tool" data-tool="grey">Grey wall</button>
+                        <button class="tool" data-tool="erase">Eraser</button>
+                        <div class="brushSizes">
+                            <button class="brushSize" data-size="4" title="Tiny brush ["><span class="dot d1"></span></button>
+                            <button class="brushSize active" data-size="10" title="Small brush"><span class="dot d2"></span></button>
+                            <button class="brushSize" data-size="20" title="Medium brush ]"><span class="dot d3"></span></button>
+                            <button class="brushSize" data-size="40" title="Large brush"><span class="dot d4"></span></button>
+                        </div>
+                    </div>
+                    <div class="toolGroup">
+                        <label>Shapes</label>
+                        <button class="tool" data-tool="line">Line</button>
+                        <button class="tool" data-tool="rect">Rectangle</button>
+                        <button class="tool" data-tool="ellipse">Ellipse</button>
+                        <button class="tool" data-tool="fill_pink">Fill pink</button>
+                        <button class="tool" data-tool="fill_grey">Fill grey</button>
+                        <div class="hint">Shapes use the last wall colour you picked</div>
+                    </div>
+                    <div class="toolGroup">
+                        <label>Edit</label>
+                        <button class="tool" data-tool="spawn">Spawn point <span class="spawnCount">0/8</span></button>
+                        <button class="tool" data-tool="move">Move selection</button>
+                        <button class="duplicate" disabled>Duplicate selection</button>
+                        <button class="clear">Clear</button>
+                        <button class="undo" disabled>Undo</button>
+                        <button class="redo" disabled>Redo</button>
+                        <div class="hint">Drag a spawn to move it &middot; Shift-click to rotate &middot; click to delete</div>
+                    </div>
+                    <div class="toolGroup">
+                        <label>Options</label>
+                        <div class="optionRow">
+                            <button class="toggle gridToggle">Grid</button>
+                            <button class="toggle snapToggle">Snap</button>
+                        </div>
+                        <div class="mirrorRow">
+                            <button class="toggle mirrorBtn active" data-mirror="off">No mirror</button>
+                            <button class="toggle mirrorBtn" data-mirror="h">Mirror &#8596;</button>
+                            <button class="toggle mirrorBtn" data-mirror="v">Mirror &#8597;</button>
+                            <button class="toggle mirrorBtn" data-mirror="both">Mirror both</button>
+                        </div>
+                    </div>
+                    <div class="toolGroup objectGroup">
+                        <label>Objects</label>
+                        <button class="tool" data-tool="object:iceberg">Iceberg</button>
+                        <button class="tool" data-tool="object:greyWallH">Long grey wall</button>
+                        <button class="tool" data-tool="object:greyWallV">Tall grey wall</button>
+                        <button class="tool" data-tool="object:pinkPillar">Pink pillar</button>
+                        <button class="tool" data-tool="object:pinkCircle">Pink circle</button>
+                    </div>
+                    <div class="actionGroup">
+                        <input type="text" class="mapName" placeholder="Map name">
+                        <button class="save">Save to account</button>
+                        <button class="publish">Publish</button>
+                        <button class="download">Download file</button>
+                        <button class="upload">Load file</button>
+                        <input type="file" class="importFile" accept=".json,application/json" style="display:none">
+                    </div>
+                    <div class="editorError error"></div>
+                    <div class="editorSuccess success"></div>
+                    <div class="mapList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/map_editor.js"></script>
+</body>
+</html>

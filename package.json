@@ -1,0 +1,22 @@
+{
+  "name": "contrails",
+  "version": "1.0.0",
+  "description": "Contrails local multiplayer browser game with optional accounts",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test_shield.js && node test_oil_ai.js && node test_powerup_rows3.js && node test_mini.js && node test_mine.js && node test_random.js && node test_ai.js && node test_ai_powerups.js && node test_ai_randomness.js && node test_spawn_shuffle.js && node test_bugfixes.js && node test_pause.js && node test_ai_spatial.js",
+    "test:auth": "node test_auth.js",
+    "test:maps": "node test_map_creator.js && node test_map_move.js && node test_editor_features.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.0.0",
+    "body-parser": "^1.20.2",
+    "express": "^4.19.2",
+    "express-session": "^1.18.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.45.0"
+  }
+}
