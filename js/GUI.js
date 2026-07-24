@@ -64,8 +64,11 @@ GUI = new (function() {
         function updateAIState() {
             $(".menu .aiBox").each(function() {
                 var player = $(this).data("player") * 1;
+                var enabled = player < Settings.players;
                 var on = !!(Settings.aiPlayers && Settings.aiPlayers[player]);
-                $(this).toggleClass("active", on);
+                $(this).toggleClass("inactive", !enabled);
+                $(this).toggleClass("active", enabled && on);
+                $(this).text(enabled ? (on ? "AI on" : "AI off") : "AI off");
                 $(".menu .keys.c" + (player + 1)).toggleClass("ai", on);
             });
         }
@@ -73,6 +76,7 @@ GUI = new (function() {
         updateAIState();
 
         $(".menu .aiBox").click(function() {
+            if ($(this).hasClass("inactive")) return false;
             var player = $(this).data("player") * 1;
             if (!Settings.aiPlayers) Settings.aiPlayers = [false, false, false, false, false, false, false, false];
             Settings.aiPlayers[player] = !Settings.aiPlayers[player];

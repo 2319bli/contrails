@@ -333,6 +333,7 @@ body.touch .menu .row.controls { display: none; }
 .menu .aiBox { width: 58px; box-sizing: border-box; line-height: 30px; text-align: center; cursor: pointer; font-weight: bold; font-size: 11px; float: left; margin-right: 2px; border-radius: 4px; background: #fff; color: #b6bec7; border: 1px solid #e2e6ea; }
 .menu .aiBox:hover { background: #eef1f4; color: #5b6470; }
 .menu .aiBox.active { background: #25a6a8; color: #fff; border-color: #25a6a8; }
+.menu .aiBox.inactive { opacity: 0.35; pointer-events: none; cursor: default; background: #eef1f4; color: #b6bec7; border-color: #e2e6ea; }
 
 .menu .teamBoxes { display: flex; }
 .menu .teamBox { width: 58px; height: 32px; margin-right: 2px; display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: 0.25; pointer-events: none; }
@@ -1050,6 +1051,7 @@ body.editorPage {
 @media (max-width: 560px) {
     .siteBanner h1 { font-size: 32px !important; }
     body.menuActive .menu { padding-top: 76px !important; }
+    body.aboutPage .menu { padding-top: 76px; }
     body.authPage, body.editorPage { padding-top: 76px; }
     .menu { font-size: 18px; padding: 16px 14px 32px; }
     .menu .row label { float: none; width: auto; display: block; margin-bottom: 6px; }
@@ -1058,4 +1060,115 @@ body.editorPage {
     .menu a.start { font-size: 22px; }
     .menuTop { flex-wrap: wrap; gap: 10px; }
     .authBox { width: auto; max-width: 320px; margin-left: 16px; margin-right: 16px; }
+    body.aboutPage .menu section.about .powerupGrid { grid-template-columns: 1fr; }
+}
+
+
+/* --- About page --- */
+
+body.aboutPage { background: #f4f6f8; }
+body.aboutPage .menu { display: block; padding-top: 96px; }
+body.aboutPage .menu .content {
+    max-width: 900px;
+    margin: 0 auto;
+    float: none;
+    display: block;
+    padding: 0 24px 40px;
+    box-sizing: border-box;
+}
+body.aboutPage .menu section.about {
+    float: none;
+    width: 100%;
+    margin: 0;
+    padding: 32px;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(46,52,64,0.06);
+    box-sizing: border-box;
+}
+body.aboutPage .menu section.about h2 {
+    font-family: 'Grand Hotel', sans-serif;
+    font-size: 36px;
+    color: #2e3440;
+    margin-bottom: 16px;
+}
+body.aboutPage .menu section.about h3 {
+    font-family: 'Grand Hotel', sans-serif;
+    font-size: 24px;
+    color: #25a6a8;
+    margin-top: 28px;
+    margin-bottom: 10px;
+}
+body.aboutPage .menu section.about p {
+    color: #5b6470;
+    line-height: 1.55;
+    margin-bottom: 12px;
+}
+body.aboutPage .menu section.about .powerupGrid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin: 16px 0 28px;
+}
+body.aboutPage .menu section.about .powerupCard {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: #f7f8fa;
+    border: 1px solid #e2e6ea;
+    border-radius: 10px;
+    padding: 22px;
+    box-shadow: 0 2px 0 rgba(0,0,0,0.04);
+}
+body.aboutPage .menu section.about .powerupCard img {
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+}
+body.aboutPage .menu section.about .powerupCard h4 {
+    margin: 0 0 6px;
+    font-size: 16px;
+    color: #2e3440;
+}
+body.aboutPage .menu section.about .powerupCard p {
+    margin: 0;
+    font-size: 14px;
+    color: #5b6470;
+    line-height: 1.4;
+}
+body.aboutPage .menu section.about a {
+    color: #25a6a8;
+    text-decoration: underline;
+}
+body.aboutPage .menu section.about a:hover {
+    color: #2e3440;
+}
+body.aboutPage .menu section.about .backLink {
+    display: inline-block;
+    margin-top: 20px;
+    font-weight: bold;
+    text-decoration: none;
+    color: #fff;
+    background: #25a6a8;
+    padding: 10px 18px;
+    border-radius: 6px;
+}
+body.aboutPage .menu section.about .backLink:hover {
+    background: #2e3440;
+    color: #fff;
+}
+
+.menu section.about .aboutLink {
+    display: inline-block;
+    margin-top: 6px;
+    font-weight: bold;
+    text-decoration: none;
+    color: #fff;
+    background: #25a6a8;
+    padding: 8px 14px;
+    border-radius: 6px;
+}
+.menu section.about .aboutLink:hover {
+    background: #2e3440;
+    color: #fff;
 }
