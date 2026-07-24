@@ -148,6 +148,59 @@ const server = http.createServer((req, res) => {
   });
   check('team mode: overlapping teammates collide', overlap === 2);
 
+  // --- Round over screen orders teams 1st then 2nd with colours --------------
+  await startWith(Object.assign({}, base, { mode: 'team' }));
+  const popup = await page.evaluate(() => {
+    Game.lastPlayerOvertime = 9999;
+    Game.players[1].alive = false;
+    Game.players[3].alive = false;
+    Game.players[1].updateHUD();
+    Game.players[3].updateHUD();
+    Game.state = 'roundEnd';
+    GUI.showEndRoundPopup();
+    var rows = jQuery('.statsPopup .stats .row');
+    return {
+      rowCount: rows.length,
+      first: rows.eq(0).find('.pl').text(),
+      firstPlace: rows.eq(0).find('.place').text(),
+      firstColor: rows.eq(0).find('.pl').css('color'),
+      second: rows.eq(1).find('.pl').text(),
+      secondPlace: rows.eq(1).find('.place').text(),
+      secondColor: rows.eq(1).find('.pl').css('color')
+    };
+  });
+  check('round over popup shows two team rows', popup.rowCount === 2);
+  check('round over popup puts winner first', /Team\s*1/.test(popup.first) && /1/.test(popup.firstPlace));
+  check('round over popup puts loser second', /Team\s*2/.test(popup.second) && /2/.test(popup.secondPlace));
+  check('round over popup colours Team 1 blue', popup.firstColor === 'rgb(52, 152, 219)' || popup.firstColor === '#3498db');
+  check('round over popup colours Team 2 red', popup.secondColor === 'rgb(231, 76, 60)' || popup.secondColor === '#e74c3c');
+
+  // --- Results screen orders teams 1st then 2nd with colours -----------------
+  await startWith(Object.assign({}, base, { mode: 'team', ptsToWin: 5 }));
+  const results = await page.evaluate(() => {
+    Game.players[0].score = 5;
+    Game.players[2].score = 5;
+    Game.players[1].score = 2;
+    Game.players[3].score = 2;
+    Game.state = 'results';
+    GUI.showResultsScreen();
+    var rows = jQuery('.resultsPopup .stats .row');
+    return {
+      rowCount: rows.length,
+      first: rows.eq(0).find('.pl').text(),
+      firstPlace: rows.eq(0).find('.place').text(),
+      firstColor: rows.eq(0).find('.pl').css('color'),
+      second: rows.eq(1).find('.pl').text(),
+      secondPlace: rows.eq(1).find('.place').text(),
+      secondColor: rows.eq(1).find('.pl').css('color')
+    };
+  });
+  check('results popup shows two team rows', results.rowCount === 2);
+  check('results popup puts winner first', /Team\s*1/.test(results.first) && /1/.test(results.firstPlace));
+  check('results popup puts loser second', /Team\s*2/.test(results.second) && /2/.test(results.secondPlace));
+  check('results popup colours Team 1 blue', results.firstColor === 'rgb(52, 152, 219)' || results.firstColor === '#3498db');
+  check('results popup colours Team 2 red', results.secondColor === 'rgb(231, 76, 60)' || results.secondColor === '#e74c3c');
+
   // --- Team mode still kills opponents ---------------------------------------
   await startWith(Object.assign({}, base, { mode: 'team' }));
   const opponentKill = await page.evaluate(() => {

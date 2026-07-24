@@ -389,11 +389,16 @@ GUI = new (function() {
                 return '<b>'+score+'</b> <small>'+suffix+'</small>';
             }
 
-            for (var t = 0; t < 2; t++) {
-                var isWinner = (t === winningTeam);
-                $(".stats").append('<div class="row"><span class="place">'+(isWinner ? self._formatPlace(1) : self._formatPlace(2))+'</span> '
-                    +'<span class="pl">Team '+(t+1)+'</span> '
-                    +'<div class="gauge"><b style="width: '+Math.max(2, teamScores[t] / Settings.ptsToWin * 100)+'%;"></b></div> '
+            // Show the winning team first, then the losing team, with team colours.
+            var teamOrder = (teamScores[1] > teamScores[0]) ? [1, 0] : [0, 1];
+            for (var i = 0; i < teamOrder.length; i++) {
+                var t = teamOrder[i];
+                var isWinner = (winningTeam !== null && t === winningTeam);
+                var place = isWinner ? 1 : 2;
+                var teamColors = ['#3498db', '#e74c3c'];
+                $(".stats").append('<div class="row team'+t+'"><span class="place">'+self._formatPlace(place)+'</span> '
+                    +'<span class="pl" style="color:'+teamColors[t]+'">Team '+(t+1)+'</span> '
+                    +'<div class="gauge"><b style="width: '+Math.max(2, teamScores[t] / Settings.ptsToWin * 100)+'%; background:'+teamColors[t]+';"></b></div> '
                     +'<span class="score">'+formatTeamScore(teamScores[t])+'</span></div>');
             }
 
@@ -496,22 +501,27 @@ GUI = new (function() {
                 teamScores[Game.players[i].team] = Math.max(teamScores[Game.players[i].team], Game.players[i].score);
             }
 
+            var teamColors = ['#3498db', '#e74c3c'];
             var winningTeam = 0;
             if (teamScores[1] > teamScores[0]) winningTeam = 1;
             else if (teamScores[1] == teamScores[0]) winningTeam = -1;
 
             if (winningTeam == -1) {
                 $(".resultsPopup .winnerHeader").text("🏆 Winners 🏆");
-                $(".resultsPopup .winnerName").addClass("more").append('<span>Team 1</span><span class="and">AND</span><span>Team 2</span>');
+                $(".resultsPopup .winnerName").addClass("more").append('<span style="color:'+teamColors[0]+'">Team 1</span><span class="and">AND</span><span style="color:'+teamColors[1]+'">Team 2</span>');
             }
             else {
-                $(".resultsPopup .winnerName").append('<span>Team '+(winningTeam+1)+'</span>');
+                $(".resultsPopup .winnerName").append('<span style="color:'+teamColors[winningTeam]+'">Team '+(winningTeam+1)+'</span>');
             }
 
-            for (var t = 0; t < 2; t++) {
-                $(".resultsPopup .stats").append('<div class="row"><span class="place">'+self._formatPlace(t === winningTeam ? 1 : 2)+'</span> '
-                    +'<span class="pl">Team '+(t+1)+'</span> '
-                    +'<div class="gauge"><b style="width: '+Math.max(2, teamScores[t] / Settings.ptsToWin * 100)+'%;"></b></div> '
+            // Show 1st place at the top, 2nd place below, with team colours.
+            var teamOrder = (teamScores[1] > teamScores[0]) ? [1, 0] : [0, 1];
+            for (var i = 0; i < teamOrder.length; i++) {
+                var t = teamOrder[i];
+                var place = (winningTeam == -1 || t === winningTeam) ? 1 : 2;
+                $(".resultsPopup .stats").append('<div class="row team'+t+'"><span class="place">'+self._formatPlace(place)+'</span> '
+                    +'<span class="pl" style="color:'+teamColors[t]+'">Team '+(t+1)+'</span> '
+                    +'<div class="gauge"><b style="width: '+Math.max(2, teamScores[t] / Settings.ptsToWin * 100)+'%; background:'+teamColors[t]+';"></b></div> '
                     +'<span class="score"><b>'+teamScores[t]+'</b> '+(teamScores[t] == 1 ? 'pt' : 'pts')+'</span></div>');
             }
         }
