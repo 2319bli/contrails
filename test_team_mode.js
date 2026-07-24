@@ -220,6 +220,26 @@ const server = http.createServer((req, res) => {
   const opponentAfter = await page.evaluate(() => ({ targetAlive: Game.players[1].alive }));
   check('team mode: opponent bullet still kills', opponentKill.targetAliveBefore && !opponentAfter.targetAlive);
 
+  // --- Team mode AI avoids shooting through a teammate -----------------------
+  await startWith(Object.assign({}, base, { mode: 'team' }));
+  const noFriendlyFire = await page.evaluate(() => {
+    Game.lastPlayerOvertime = 9999;
+    var shooter = Game.players[0];
+    var teammate = Game.players[2];
+    var opponent = Game.players[1];
+    shooter.x = 0; shooter.y = 0; shooter.angle = 0; shooter.aiState = {};
+    teammate.x = 0; teammate.y = 120; teammate.angle = 0;
+    opponent.x = 0; opponent.y = 240; opponent.angle = 0;
+    for (var i = 0; i < Game.numPlayers; i++) Game.players[i].frozen = true;
+    shooter.drawHead(true);
+    teammate.drawHead(true);
+    opponent.drawHead(true);
+    shooter.powerup = Powerups.factory('shot', shooter);
+    AI.handlePowerup(shooter);
+    return { bulletExists: Game.objects.some(o => o.type === 'Bullet') };
+  });
+  check('team mode AI does not shoot through a teammate', !noFriendlyFire.bulletExists);
+
   console.log('errors:', errors);
   await browser.close();
   server.close();

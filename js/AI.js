@@ -42,6 +42,42 @@ AI = new (function() {
         return Game.getCollisionPixels(team).data;
     }
 
+    function isTeammate(a, b) {
+        return Game.teamMode && typeof a.team !== "undefined" && typeof b.team !== "undefined" && a.team === b.team;
+    }
+
+    // In team mode, returns true if a teammate is within the given arc and range.
+    function teammateInArc(player, angle, arcWidth, range) {
+        if (!Game.teamMode || typeof player.team === "undefined") return false;
+        var range2 = range * range;
+        for (var i = 0; i < Game.players.length; i++) {
+            var p = Game.players[i];
+            if (!p.alive || p == player || p.number == player.number) continue;
+            if (typeof p.team === "undefined" || p.team !== player.team) continue;
+            var dx = p.x - player.x;
+            var dy = p.y - player.y;
+            if (dx * dx + dy * dy > range2) continue;
+            var a = Math.atan2(dx, dy) / DEG;
+            if (Math.abs(angleDiff(a, angle)) <= arcWidth / 2) return true;
+        }
+        return false;
+    }
+
+    // In team mode, returns true if any teammate is within a circle around the player.
+    function teammateWithinRange(player, range) {
+        if (!Game.teamMode || typeof player.team === "undefined") return false;
+        var range2 = range * range;
+        for (var i = 0; i < Game.players.length; i++) {
+            var p = Game.players[i];
+            if (!p.alive || p == player || p.number == player.number) continue;
+            if (typeof p.team === "undefined" || p.team !== player.team) continue;
+            var dx = p.x - player.x;
+            var dy = p.y - player.y;
+            if (dx * dx + dy * dy <= range2) return true;
+        }
+        return false;
+    }
+
     function collidesAt(player, x, y, angle) {
         var t2 = playerThickness(player) / 2;
         var ss = worldToScreen(x, y);
@@ -476,10 +512,10 @@ AI = new (function() {
             wantOn = forwardDist < 100 || self.threatPenalty(player, player.angle) > 55;
         }
         else if (type == "psychic") {
-            wantOn = nearest && nearest.dist < 280;
+            wantOn = nearest && nearest.dist < 280 && !teammateWithinRange(player, 280);
         }
         else if (type == "dig") {
-            wantOn = forwardDist < 120;
+            wantOn = forwardDist < 120 && !teammateInArc(player, player.angle, 180, (player.thickness || Worm.thickness) * 3);
         }
         else if (type == "shield") {
             wantOn = forwardDist < 90 || self.threatPenalty(player, player.angle) > 40;
@@ -504,24 +540,27 @@ AI = new (function() {
             // Offensive throw when an opponent is ahead with a clear(ish) line.
             if (nearest && nearest.dist < 420 && Math.abs(angleDiff(nearest.angle, player.angle)) < 40) {
                 var clear = self.rayDistanceAt(player.x, player.y, nearest.angle, player.wrap, nearest.dist + 20, player.thickness, player.team);
+                // The line-of-sight check already blocks teammates; only throw if clear.
                 if (clear >= nearest.dist - 30) use();
             }
             // Defensive throw at a pursuer breathing down the neck.
             else if (nearest && nearest.dist < 220 && Math.abs(angleDiff(nearest.angle, player.angle)) > 140) {
-                use();
+                // In team mode don't throw a bomb forward if a teammate is in the blast area.
+                if (!teammateInArc(player, player.angle, 120, 180)) use();
             }
         }
         else if (type == "shot") {
             var shouldShoot = false;
             if (nearest && nearest.dist < 800 && Math.abs(angleDiff(nearest.angle, player.angle)) < 18) {
                 var clear = self.rayDistanceAt(player.x, player.y, nearest.angle, player.wrap, nearest.dist + 20, player.thickness, player.team);
+                // Teammates in the line of sight block the ray, so a clear shot is safe.
                 if (clear >= nearest.dist) shouldShoot = true;
             }
             // When cornered, blast a hole through the wall ahead to escape.
             // Don't waste shots on the indestructible canvas edge.
             if (!shouldShoot && forwardDist < 110) {
                 var wallPx = self.pixelAtAngle(player.x, player.y, player.angle, 110, player.thickness, player.team);
-                if (wallPx > 127 && wallPx < 999) shouldShoot = true;
+                if (wallPx > 127 && wallPx < 999 && !teammateInArc(player, player.angle, 120, 120)) shouldShoot = true;
             }
             if (shouldShoot) use();
         }
@@ -529,24 +568,24 @@ AI = new (function() {
             // Drop a mine to trap a pursuer or to create a hazard near a nearby opponent.
             if (nearest && nearest.dist < 380) {
                 var diff = Math.abs(angleDiff(nearest.angle, player.angle));
-                if (diff > 130 || (diff < 45 && nearest.dist < 260)) {
+                if ((diff > 130 || (diff < 45 && nearest.dist < 260)) && !teammateWithinRange(player, 180)) {
                     use();
                 }
             }
-            else if (forwardDist < 90 && self.threatPenalty(player, player.angle) > 25) {
+            else if (forwardDist < 90 && self.threatPenalty(player, player.angle) > 25 && !teammateWithinRange(player, 180)) {
                 use();
             }
         }
         else if (type == "oil") {
-            if (nearest && nearest.dist < 300 && Math.abs(angleDiff(nearest.angle, player.angle)) > 130) {
+            if (nearest && nearest.dist < 300 && Math.abs(angleDiff(nearest.angle, player.angle)) > 130 && !teammateInArc(player, player.angle, 120, 220)) {
                 use();
             }
         }
         else if (type == "spikes") {
-            if (nearest && nearest.dist < 140) use();
+            if (nearest && nearest.dist < 140 && !teammateWithinRange(player, 80)) use();
         }
         else if (type == "split") {
-            if (forwardDist > 120 && nearest && nearest.dist < 500) use();
+            if (forwardDist > 120 && nearest && nearest.dist < 500 && !teammateWithinRange(player, 60)) use();
         }
     };
 
