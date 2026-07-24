@@ -241,7 +241,8 @@ Game = new (function() {
 
     this.startGame = function() {
         this.players = [];
-        this.teamScores = [0, 0];
+        this.teamScores = [];
+        for (var i = 0; i < TeamColors.length; i++) this.teamScores.push(0);
 
         this.numPlayers = Settings.players;
 
@@ -311,13 +312,15 @@ Game = new (function() {
 
             for (var i = 0; i < self.numPlayers; i++) {
                 self.players[i].spawn.apply(self.players[i], GameMap.spawnLocations[i]);
-                if (self.teamMode) self.players[i].team = i % 2;
+                if (self.teamMode) self.players[i].team = Settings.playerTeams[i];
                 else delete self.players[i].team;
                 if (Settings.startingPowerup != "none") self.players[i].powerup = Powerups.factory(Settings.startingPowerup, self.players[i]);
                 self.players[i].updateHUD();
 
                 // Visual team indicators on the HUD and touch panels.
-                $('.player.p'+i+', .panel.p'+i).removeClass('team0 team1');
+                $('.player.p'+i+', .panel.p'+i).removeClass(function(idx, cls) {
+                    return (cls.match(/team\d+/g) || []).join(' ');
+                });
                 if (self.teamMode) {
                     $('.player.p'+i+', .panel.p'+i).addClass('team' + self.players[i].team);
                 }
@@ -345,9 +348,17 @@ Game = new (function() {
 
 
 
+    this._teamHasPlayers = function(teamIndex) {
+        for (var i = 0; i < self.numPlayers; i++) {
+            if (typeof self.players[i].team !== "undefined" && self.players[i].team === teamIndex) return true;
+        }
+        return false;
+    }
+
     this.hasWinner = function() {
         if (self.teamMode) {
-            var teamScores = [0, 0];
+            var teamScores = [];
+            for (var i = 0; i < TeamColors.length; i++) teamScores.push(0);
             for (var i = 0; i < self.numPlayers; i++) {
                 var t = self.players[i].team;
                 if (typeof t !== "undefined" && self.players[i].score > teamScores[t]) {
@@ -603,19 +614,21 @@ Game = new (function() {
         }
 
         if (self.teamMode) {
-            var teamScores = [0, 0];
+            var teamScores = [];
+            for (var i = 0; i < TeamColors.length; i++) teamScores.push(0);
             for (var i = 0; i < self.numPlayers; i++) {
                 var t = self.players[i].team;
                 if (typeof t !== "undefined" && self.players[i].score > teamScores[t]) {
                     teamScores[t] = self.players[i].score;
                 }
             }
-            var suffix0 = teamScores[0] == 1 ? 'pt' : 'pts';
-            var suffix1 = teamScores[1] == 1 ? 'pt' : 'pts';
-            $(".teamScores").html(
-                '<span class="t0">Team 1: ' + teamScores[0] + ' ' + suffix0 + '</span><br>' +
-                '<span class="t1">Team 2: ' + teamScores[1] + ' ' + suffix1 + '</span>'
-            );
+            var html = '';
+            for (var t = 0; t < TeamColors.length; t++) {
+                if (!self._teamHasPlayers(t)) continue;
+                var suffix = teamScores[t] == 1 ? 'pt' : 'pts';
+                html += '<span class="t'+t+'" style="color:'+TeamColors[t].hex+'">' + TeamColors[t].name + ': ' + teamScores[t] + ' ' + suffix + '</span><br>';
+            }
+            $(".teamScores").html(html);
         } else {
             $(".teamScores").empty();
         }

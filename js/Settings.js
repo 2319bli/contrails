@@ -1,3 +1,12 @@
+var TeamColors = [
+    { name: "Red", hex: "#e74c3c" },
+    { name: "Orange", hex: "#e67e22" },
+    { name: "Yellow", hex: "#f1c40f" },
+    { name: "Green", hex: "#2ecc71" },
+    { name: "Blue", hex: "#3498db" },
+    { name: "Purple", hex: "#9b59b6" }
+];
+
 Settings = new (function() {
     var self = this;
 
@@ -9,6 +18,7 @@ Settings = new (function() {
     this.ptsToWin = 5;
     this.map = "random";
     this.mode = "classic";
+    this.playerTeams = [0, 4, 0, 4, 0, 4, 0, 4];
     this.startingPowerup = "none";
     this.keyBindings = [
         [37,40,39],

@@ -58,23 +58,24 @@ const server = http.createServer((req, res) => {
     aiPlayers: [false, false, false, false, false, false, false, false],
     numPowerups: 0,
     map: '0',
-    startingPowerup: 'none'
+    startingPowerup: 'none',
+    playerTeams: [0, 4, 0, 4, 0, 4, 0, 4]
   };
 
   // --- Team assignments: even-numbered players vs odd-numbered players --------
   await startWith(Object.assign({}, base, { mode: 'team' }));
   const teams = await page.evaluate(() => Game.players.map(p => p.team));
   check('team mode assigns players 0,2 to team 0', teams[0] === 0 && teams[2] === 0);
-  check('team mode assigns players 1,3 to team 1', teams[1] === 1 && teams[3] === 1);
+  check('team mode assigns players 1,3 to team 4', teams[1] === 4 && teams[3] === 4);
   const teamClasses = await page.evaluate(() => ({
     p0: $('.player.p0').hasClass('team0'),
-    p1: $('.player.p1').hasClass('team1'),
+    p1: $('.player.p1').hasClass('team4'),
     p2: $('.player.p2').hasClass('team0'),
-    p3: $('.player.p3').hasClass('team1')
+    p3: $('.player.p3').hasClass('team4')
   }));
   check('team mode HUD panels show team classes', teamClasses.p0 && teamClasses.p1 && teamClasses.p2 && teamClasses.p3);
   const teamScoreText = await page.evaluate(() => jQuery('.teamScores').text());
-  check('team mode sidebar shows team scores', /Team 1:\s*0\s*pts/.test(teamScoreText) && /Team 2:\s*0\s*pts/.test(teamScoreText));
+  check('team mode sidebar shows team scores', /Red:\s*0\s*pts/.test(teamScoreText) && /Blue:\s*0\s*pts/.test(teamScoreText));
   const scoreHidden = await page.evaluate(() => jQuery('.player.p0 .score').css('visibility') === 'hidden');
   check('team mode hides per-player score but keeps the gap', scoreHidden);
 
@@ -83,7 +84,7 @@ const server = http.createServer((req, res) => {
   const noTeamClasses = await page.evaluate(() => {
     var has = false;
     for (var i = 0; i < Game.numPlayers; i++) {
-      if (jQuery('.player.p'+i).hasClass('team0') || jQuery('.player.p'+i).hasClass('team1')) has = true;
+      if (jQuery('.player.p'+i).hasClass('team0') || jQuery('.player.p'+i).hasClass('team4')) has = true;
     }
     return !has;
   });
@@ -170,10 +171,33 @@ const server = http.createServer((req, res) => {
     };
   });
   check('round over popup shows two team rows', popup.rowCount === 2);
-  check('round over popup puts winner first', /Team\s*1/.test(popup.first) && /1/.test(popup.firstPlace));
-  check('round over popup puts loser second', /Team\s*2/.test(popup.second) && /2/.test(popup.secondPlace));
-  check('round over popup colours Team 1 blue', popup.firstColor === 'rgb(52, 152, 219)' || popup.firstColor === '#3498db');
-  check('round over popup colours Team 2 red', popup.secondColor === 'rgb(231, 76, 60)' || popup.secondColor === '#e74c3c');
+  check('round over popup puts winner first', /Red/.test(popup.first) && /1/.test(popup.firstPlace));
+  check('round over popup puts loser second', /Blue/.test(popup.second) && /2/.test(popup.secondPlace));
+  check('round over popup colours winner red', popup.firstColor === 'rgb(231, 76, 60)' || popup.firstColor === '#e74c3c');
+  check('round over popup colours loser blue', popup.secondColor === 'rgb(52, 152, 219)' || popup.secondColor === '#3498db');
+
+  // --- Round over winner is that round's winner, not overall leader ----------
+  await startWith(Object.assign({}, base, { mode: 'team', ptsToWin: 5 }));
+  const roundWinnerOrder = await page.evaluate(() => {
+    Game.lastPlayerOvertime = 9999;
+    // Give Blue a higher overall score, but make Red win this round.
+    Game.players[0].score = 1; Game.players[2].score = 1;
+    Game.players[1].score = 3; Game.players[3].score = 3;
+    Game.players[1].alive = false;
+    Game.players[3].alive = false;
+    Game.players[1].updateHUD();
+    Game.players[3].updateHUD();
+    Game.state = 'roundEnd';
+    GUI.showEndRoundPopup();
+    var rows = jQuery('.statsPopup .stats .row');
+    return {
+      first: rows.eq(0).find('.pl').text(),
+      firstPlace: rows.eq(0).find('.place').text(),
+      second: rows.eq(1).find('.pl').text()
+    };
+  });
+  check('round over popup shows round winner first', /Red/.test(roundWinnerOrder.first) && /1/.test(roundWinnerOrder.firstPlace));
+  check('round over popup shows round loser second', /Blue/.test(roundWinnerOrder.second));
 
   // --- Results screen orders teams 1st then 2nd with colours -----------------
   await startWith(Object.assign({}, base, { mode: 'team', ptsToWin: 5 }));
@@ -196,10 +220,10 @@ const server = http.createServer((req, res) => {
     };
   });
   check('results popup shows two team rows', results.rowCount === 2);
-  check('results popup puts winner first', /Team\s*1/.test(results.first) && /1/.test(results.firstPlace));
-  check('results popup puts loser second', /Team\s*2/.test(results.second) && /2/.test(results.secondPlace));
-  check('results popup colours Team 1 blue', results.firstColor === 'rgb(52, 152, 219)' || results.firstColor === '#3498db');
-  check('results popup colours Team 2 red', results.secondColor === 'rgb(231, 76, 60)' || results.secondColor === '#e74c3c');
+  check('results popup puts winner first', /Red/.test(results.first) && /1/.test(results.firstPlace));
+  check('results popup puts loser second', /Blue/.test(results.second) && /2/.test(results.secondPlace));
+  check('results popup colours winner red', results.firstColor === 'rgb(231, 76, 60)' || results.firstColor === '#e74c3c');
+  check('results popup colours loser blue', results.secondColor === 'rgb(52, 152, 219)' || results.secondColor === '#3498db');
 
   // --- Team mode still kills opponents ---------------------------------------
   await startWith(Object.assign({}, base, { mode: 'team' }));

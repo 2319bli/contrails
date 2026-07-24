@@ -213,12 +213,11 @@ Worm.prototype.draw = function() {
 
     // In team mode draw a coloured ring around the head on the foreground canvas
     // so you can tell teammates apart at a glance (does not leave a trail).
-    if (Game.teamMode && typeof this.team !== "undefined") {
-        var teamRingColors = ["#3498db", "#e74c3c"];
+    if (Game.teamMode && typeof this.team !== "undefined" && TeamColors[this.team]) {
         Game.ctx_fg.save();
         Game.ctx_fg.beginPath();
         Game.ctx_fg.arc(x, y, this.thickness / 2 + 5, 0, Math.PI * 2, false);
-        Game.ctx_fg.strokeStyle = teamRingColors[this.team];
+        Game.ctx_fg.strokeStyle = TeamColors[this.team].hex;
         Game.ctx_fg.lineWidth = 3;
         Game.ctx_fg.stroke();
         Game.ctx_fg.restore();

@@ -54,6 +54,7 @@ GUI = new (function() {
             $(".menu .numBox").eq(numPlayers - 1).addClass("active").prevAll(".numBox").addClass("active");
             $(".menu .keys").eq(numPlayers - 1).addClass("active").prevAll(".keys").addClass("active");
             updateAIState();
+            renderTeamBoxes();
         }
 
         updatePlayerBoxes (Settings.players);
@@ -166,8 +167,35 @@ GUI = new (function() {
             Settings[option] = val;
             Settings.save();
             if (option === "map") self.onMapOptionChanged(val);
+            if (option === "mode") updateTeamSelectionVisibility();
             return false;
         });
+
+        function updateTeamSelectionVisibility() {
+            $(".menu .teamSelection").toggle(Settings.mode === "team");
+            renderTeamBoxes();
+        }
+
+        function renderTeamBoxes() {
+            $(".menu .teamBox").each(function() {
+                var player = $(this).data("player") * 1;
+                var active = player < Settings.players;
+                $(this).toggleClass("active", active);
+                var team = Settings.playerTeams[player] % TeamColors.length;
+                $(this).find(".ring").css({ borderColor: TeamColors[team].hex });
+            });
+        }
+
+        $(".menu .teamBox").click(function() {
+            var player = $(this).data("player") * 1;
+            if (player >= Settings.players) return false;
+            Settings.playerTeams[player] = (Settings.playerTeams[player] + 1) % TeamColors.length;
+            Settings.save();
+            renderTeamBoxes();
+            return false;
+        });
+
+        updateTeamSelectionVisibility();
 
         $(".menu .loadCustomMap").click(function() {
             var hex = $(".menu .customMapId").val().replace(/[^0-9a-fA-F]/g, '');
@@ -379,7 +407,8 @@ GUI = new (function() {
                 }
             }
 
-            var teamScores = [0, 0];
+            var teamScores = [];
+            for (var i = 0; i < TeamColors.length; i++) teamScores.push(0);
             for (var i = 0; i < Game.numPlayers; i++) {
                 teamScores[Game.players[i].team] = Math.max(teamScores[Game.players[i].team], Game.players[i].score);
             }
@@ -389,16 +418,27 @@ GUI = new (function() {
                 return '<b>'+score+'</b> <small>'+suffix+'</small>';
             }
 
-            // Show the winning team first, then the losing team, with team colours.
-            var teamOrder = (teamScores[1] > teamScores[0]) ? [1, 0] : [0, 1];
-            for (var i = 0; i < teamOrder.length; i++) {
-                var t = teamOrder[i];
+            // Build a list of active teams, winner first, then the rest by score.
+            var activeTeams = [];
+            for (var t = 0; t < TeamColors.length; t++) {
+                if (Game._teamHasPlayers(t)) activeTeams.push(t);
+            }
+            activeTeams.sort(function(a, b) {
+                if (a === winningTeam) return -1;
+                if (b === winningTeam) return 1;
+                return teamScores[b] - teamScores[a];
+            });
+
+            var place = 1;
+            for (var i = 0; i < activeTeams.length; i++) {
+                var t = activeTeams[i];
+                if (i > 0 && teamScores[t] < teamScores[activeTeams[i - 1]]) place++;
                 var isWinner = (winningTeam !== null && t === winningTeam);
-                var place = isWinner ? 1 : 2;
-                var teamColors = ['#3498db', '#e74c3c'];
-                $(".stats").append('<div class="row team'+t+'"><span class="place">'+self._formatPlace(place)+'</span> '
-                    +'<span class="pl" style="color:'+teamColors[t]+'">Team '+(t+1)+'</span> '
-                    +'<div class="gauge"><b style="width: '+Math.max(2, teamScores[t] / Settings.ptsToWin * 100)+'%; background:'+teamColors[t]+';"></b></div> '
+                var rowPlace = isWinner ? 1 : place;
+                var color = TeamColors[t].hex;
+                $(".stats").append('<div class="row team'+t+'"><span class="place">'+self._formatPlace(rowPlace)+'</span> '
+                    +'<span class="pl" style="color:'+color+'">'+TeamColors[t].name+'</span> '
+                    +'<div class="gauge"><b style="width: '+Math.max(2, teamScores[t] / Settings.ptsToWin * 100)+'%; background:'+color+';"></b></div> '
                     +'<span class="score">'+formatTeamScore(teamScores[t])+'</span></div>');
             }
 
@@ -483,7 +523,7 @@ GUI = new (function() {
     this.showResultsScreen = function() {
         $(".game").append('<div class="resultsPopup">\
             <div class="confetti"></div>\
-            <div class="winnerHeader">🏆 Winner 🏆</div>\
+            <div class="winnerHeader">Winner</div>\
             <div class="winnerName"></div>\
             <div class="stats"></div>\
             <a href="#" class="exit">Exit to menu</a>\
@@ -496,32 +536,42 @@ GUI = new (function() {
         }
 
         if (Game.teamMode) {
-            var teamScores = [0, 0];
+            var teamScores = [];
+            for (var i = 0; i < TeamColors.length; i++) teamScores.push(0);
             for (var i = 0; i < Game.numPlayers; i++) {
                 teamScores[Game.players[i].team] = Math.max(teamScores[Game.players[i].team], Game.players[i].score);
             }
 
-            var teamColors = ['#3498db', '#e74c3c'];
-            var winningTeam = 0;
-            if (teamScores[1] > teamScores[0]) winningTeam = 1;
-            else if (teamScores[1] == teamScores[0]) winningTeam = -1;
+            var activeTeams = [];
+            for (var t = 0; t < TeamColors.length; t++) {
+                if (Game._teamHasPlayers(t)) activeTeams.push(t);
+            }
+            activeTeams.sort(function(a, b) { return teamScores[b] - teamScores[a]; });
 
-            if (winningTeam == -1) {
-                $(".resultsPopup .winnerHeader").text("🏆 Winners 🏆");
-                $(".resultsPopup .winnerName").addClass("more").append('<span style="color:'+teamColors[0]+'">Team 1</span><span class="and">AND</span><span style="color:'+teamColors[1]+'">Team 2</span>');
+            var winningScore = teamScores[activeTeams[0]];
+            var winners = activeTeams.filter(function(t) { return teamScores[t] === winningScore; });
+
+            if (winners.length > 1) {
+                $(".resultsPopup .winnerHeader").text("Winners");
+                var list = [];
+                for (var i = 0; i < winners.length; i++) {
+                    list.push('<span style="color:'+TeamColors[winners[i]].hex+'">'+TeamColors[winners[i]].name+'</span>');
+                }
+                $(".resultsPopup .winnerName").addClass("more").append(list.join('<span class="and">AND</span>'));
             }
             else {
-                $(".resultsPopup .winnerName").append('<span style="color:'+teamColors[winningTeam]+'">Team '+(winningTeam+1)+'</span>');
+                $(".resultsPopup .winnerName").append('<span style="color:'+TeamColors[winners[0]].hex+'">'+TeamColors[winners[0]].name+'</span>');
             }
 
-            // Show 1st place at the top, 2nd place below, with team colours.
-            var teamOrder = (teamScores[1] > teamScores[0]) ? [1, 0] : [0, 1];
-            for (var i = 0; i < teamOrder.length; i++) {
-                var t = teamOrder[i];
-                var place = (winningTeam == -1 || t === winningTeam) ? 1 : 2;
+            // Show all active teams ordered by score, with team colours.
+            var place = 1;
+            for (var i = 0; i < activeTeams.length; i++) {
+                var t = activeTeams[i];
+                if (i > 0 && teamScores[t] < teamScores[activeTeams[i - 1]]) place++;
+                var color = TeamColors[t].hex;
                 $(".resultsPopup .stats").append('<div class="row team'+t+'"><span class="place">'+self._formatPlace(place)+'</span> '
-                    +'<span class="pl" style="color:'+teamColors[t]+'">Team '+(t+1)+'</span> '
-                    +'<div class="gauge"><b style="width: '+Math.max(2, teamScores[t] / Settings.ptsToWin * 100)+'%; background:'+teamColors[t]+';"></b></div> '
+                    +'<span class="pl" style="color:'+color+'">'+TeamColors[t].name+'</span> '
+                    +'<div class="gauge"><b style="width: '+Math.max(2, teamScores[t] / Settings.ptsToWin * 100)+'%; background:'+color+';"></b></div> '
                     +'<span class="score"><b>'+teamScores[t]+'</b> '+(teamScores[t] == 1 ? 'pt' : 'pts')+'</span></div>');
             }
         }
@@ -543,7 +593,7 @@ GUI = new (function() {
             for (var i = 0; i < players.length; i++) if (players[i].place == 1) first.push(players[i].number);
 
             if (first.length > 1) {
-                $(".resultsPopup .winnerHeader").text("🏆 Winners 🏆");
+                $(".resultsPopup .winnerHeader").text("Winners");
                 var list = [];
                 for (var i = 0; i < players.length; i++) if (players[i].place == 1) list.push('<span class="c'+(players[i].number+1)+'">Player '+(players[i].number+1)+'</span>');
                 $(".resultsPopup .winnerName").addClass("more").append(list.join('<span class="and">AND</span>'));
