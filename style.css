@@ -122,6 +122,25 @@ body.touch .player .name { position: absolute; bottom: 0; left: 0; font-size: 18
 
 .player img.powerup { position: absolute; top: 5px; right: 5px; width: 32px; height: 32px; display: none; }
 
+/* In team mode the per-player score is hidden but the layout gap is kept. */
+body.teamMode .player .score { visibility: hidden; }
+
+.teamScores {
+    position: absolute;
+    bottom: 46px;
+    left: 0;
+    right: 0;
+    padding: 10px;
+    background: rgba(46, 52, 64, 0.92);
+    color: #fff;
+    font-weight: bold;
+    text-align: center;
+    line-height: 1.4;
+}
+.teamScores:empty { display: none; }
+.teamScores .t0 { color: #3498db; }
+.teamScores .t1 { color: #e74c3c; }
+
 .sidebar .exit { position: absolute; bottom: 0; right: 0; left: 0; padding: 12px 10px; background-color: #25a6a8; color: #fff; font-weight: bold; cursor: pointer; }
 .sidebar .exit:hover { background-color: #2e3440; }
 

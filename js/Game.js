@@ -155,6 +155,63 @@ Game = new (function() {
 
     this.virtualPixels = null // software rendered "canvas" used for collision detection
 
+    this.teamMode = false;
+    this.teamPixels = null; // per-team collision masks (team mode only)
+
+    this.getCollisionPixels = function(team) {
+        if (self.teamMode && self.teamPixels && typeof team !== "undefined") {
+            return self.teamPixels[team];
+        }
+        return self.virtualPixels;
+    };
+
+    this.writeTrail = function(player, px, py, x, y, thickness) {
+        if (self.teamMode && self.teamPixels) {
+            for (var t = 0; t < self.teamPixels.length; t++) {
+                if (t == player.team) continue;
+                drawLineThickness(self.teamPixels[t].data, Math.round(px), Math.round(py), Math.round(x), Math.round(y), thickness, 255);
+                drawCircleAccurate(self.teamPixels[t].data, x, y, Math.round((thickness - 1) / 2), 255);
+            }
+        } else if (self.virtualPixels) {
+            drawLineThickness(self.virtualPixels.data, Math.round(px), Math.round(py), Math.round(x), Math.round(y), thickness, 255);
+            drawCircleAccurate(self.virtualPixels.data, x, y, Math.round((thickness - 1) / 2), 255);
+        }
+    };
+
+    this.writeHead = function(player, sx, sy, writeCollision) {
+        if (!writeCollision || player.ghost) return;
+        if (self.teamMode && self.teamPixels) {
+            for (var t = 0; t < self.teamPixels.length; t++) {
+                if (t == player.team) continue;
+                drawCircleAccurate(self.teamPixels[t].data, sx, sy, Math.round((player.thickness - 1) / 2), 255);
+            }
+        } else if (self.virtualPixels) {
+            drawCircleAccurate(self.virtualPixels.data, sx, sy, Math.round((player.thickness - 1) / 2), 255);
+        }
+    };
+
+    this.clearCollisionCircle = function(x, y, r) {
+        if (self.teamMode && self.teamPixels) {
+            for (var t = 0; t < self.teamPixels.length; t++) {
+                drawCircle(self.teamPixels[t].data, Math.round(x), Math.round(y), r, 0);
+            }
+        } else if (self.virtualPixels) {
+            drawCircle(self.virtualPixels.data, Math.round(x), Math.round(y), r, 0);
+        }
+    };
+
+    this.clearCollisionLine = function(px, py, x, y, thickness) {
+        if (self.teamMode && self.teamPixels) {
+            for (var t = 0; t < self.teamPixels.length; t++) {
+                drawLineThickness(self.teamPixels[t].data, Math.round(px), Math.round(py), Math.round(x), Math.round(y), thickness, 0);
+                drawCircleAccurate(self.teamPixels[t].data, x, y, Math.round((thickness - 1) / 2), 0);
+            }
+        } else if (self.virtualPixels) {
+            drawLineThickness(self.virtualPixels.data, Math.round(px), Math.round(py), Math.round(x), Math.round(y), thickness, 0);
+            drawCircleAccurate(self.virtualPixels.data, x, y, Math.round((thickness - 1) / 2), 0);
+        }
+    };
+
     this._lowPerfCoeff = 0.6;
 
     this.roundStartedTime = 0;
@@ -184,6 +241,7 @@ Game = new (function() {
 
     this.startGame = function() {
         this.players = [];
+        this.teamScores = [0, 0];
 
         this.numPlayers = Settings.players;
 
@@ -243,11 +301,29 @@ Game = new (function() {
 
             self._initialSlowdown = 5;
 
+            self.teamMode = Settings.mode === "team";
+            // Team mode uses the same global collision mask as classic mode
+            // (friendly fire is on), so everyone collides with every trail.
+            self.teamPixels = null;
+
+            if (self.teamMode) $('body').addClass('teamMode');
+            else $('body').removeClass('teamMode');
+
             for (var i = 0; i < self.numPlayers; i++) {
                 self.players[i].spawn.apply(self.players[i], GameMap.spawnLocations[i]);
+                if (self.teamMode) self.players[i].team = i % 2;
+                else delete self.players[i].team;
                 if (Settings.startingPowerup != "none") self.players[i].powerup = Powerups.factory(Settings.startingPowerup, self.players[i]);
                 self.players[i].updateHUD();
+
+                // Visual team indicators on the HUD and touch panels.
+                $('.player.p'+i+', .panel.p'+i).removeClass('team0 team1');
+                if (self.teamMode) {
+                    $('.player.p'+i+', .panel.p'+i).addClass('team' + self.players[i].team);
+                }
             }
+
+            self.updateScores();
 
             // All configured power-ups spawn immediately at round start.
             for (var i = 0; i < Settings.numPowerups; i++) self.spawnPowerup(true);
@@ -270,6 +346,20 @@ Game = new (function() {
 
 
     this.hasWinner = function() {
+        if (self.teamMode) {
+            var teamScores = [0, 0];
+            for (var i = 0; i < self.numPlayers; i++) {
+                var t = self.players[i].team;
+                if (typeof t !== "undefined" && self.players[i].score > teamScores[t]) {
+                    teamScores[t] = self.players[i].score;
+                }
+            }
+            for (var t = 0; t < teamScores.length; t++) {
+                if (teamScores[t] >= Settings.ptsToWin) return true;
+            }
+            return false;
+        }
+
         for (var i = 0; i < self.numPlayers; i++) {
             //if (self.players[i].score >= 1) return true;
             if (self.players[i].score >= Settings.ptsToWin) return true;
@@ -297,7 +387,7 @@ Game = new (function() {
 
     this.quitGame = function() {
         self.state = "menu";
-        $("body").addClass("menuActive");
+        $("body").addClass("menuActive").removeClass('teamMode');
         GUI.closeEndRoundPopup();
         GUI.closeResultsScreen();
         GUI.closePausePopup();
@@ -465,18 +555,32 @@ Game = new (function() {
             }
 
             var alive = 0;
+            var winningTeam = null;
+            var multipleTeamsAlive = false;
             for (var i = 0; i < self.numPlayers; i++) {
-                if (self.players[i].alive) alive++;
+                if (self.players[i].alive) {
+                    alive++;
+                    if (self.teamMode) {
+                        if (winningTeam === null) winningTeam = self.players[i].team;
+                        else if (winningTeam !== self.players[i].team) multipleTeamsAlive = true;
+                    }
+                }
             }
 
-            if (alive == 1) {
-                self.lastPlayerOvertime -= 1 / fps;
+            var roundOver = false;
+            if (alive == 0) {
+                roundOver = true;
+            } else if (self.teamMode) {
+                if (!multipleTeamsAlive) roundOver = true;
+            } else {
+                if (alive == 1) {
+                    self.lastPlayerOvertime -= 1 / fps;
+                    if (self.lastPlayerOvertime <= 0) roundOver = true;
+                }
             }
 
-            //if (alive <= 0) // debug mode
-            if ( (alive == 1 && self.lastPlayerOvertime <= 0) || alive == 0) { // normal mode
+            if (roundOver) {
                 self.state = "roundEnd";
-
                 GUI.showEndRoundPopup();
             }
         }
@@ -497,6 +601,24 @@ Game = new (function() {
         for (var i = 0; i < self.numPlayers; i++) {
             $(".player.p"+i+" .score").text(self.players[i].score);
         }
+
+        if (self.teamMode) {
+            var teamScores = [0, 0];
+            for (var i = 0; i < self.numPlayers; i++) {
+                var t = self.players[i].team;
+                if (typeof t !== "undefined" && self.players[i].score > teamScores[t]) {
+                    teamScores[t] = self.players[i].score;
+                }
+            }
+            var suffix0 = teamScores[0] == 1 ? 'pt' : 'pts';
+            var suffix1 = teamScores[1] == 1 ? 'pt' : 'pts';
+            $(".teamScores").html(
+                '<span class="t0">Team 1: ' + teamScores[0] + ' ' + suffix0 + '</span><br>' +
+                '<span class="t1">Team 2: ' + teamScores[1] + ' ' + suffix1 + '</span>'
+            );
+        } else {
+            $(".teamScores").empty();
+        }
     }
 
 
@@ -506,6 +628,7 @@ Game = new (function() {
         self.playersDead.push({
             time: +new Date(),
             player: playerNum,
+            team: self.players[playerNum] ? self.players[playerNum].team : undefined
         });
     }
 

@@ -28,14 +28,18 @@ AI = new (function() {
         return [cwidth / 2 + x, cheight / 2 - y];
     }
 
-    function pixelAt(sx, sy) {
+    function pixelAt(sx, sy, data) {
         if (sx < 0 || sx >= cwidth || sy < 0 || sy >= cheight) return -1;
         var idx = (Math.round(sy) * cwidth + Math.round(sx)) * 4 + 3;
-        return Game.virtualPixels.data[idx];
+        return data[idx];
     }
 
-    function solidAt(sx, sy) {
-        return pixelAt(sx, sy) > 127;
+    function solidAt(sx, sy, data) {
+        return pixelAt(sx, sy, data) > 127;
+    }
+
+    function collisionData(team) {
+        return Game.getCollisionPixels(team).data;
     }
 
     function collidesAt(player, x, y, angle) {
@@ -52,7 +56,8 @@ AI = new (function() {
         else if (sx < 0 || sx >= cwidth || sy < 0 || sy >= cheight) {
             return true;
         }
-        if (solidAt(sx, sy)) return true;
+        var data = collisionData(player.team);
+        if (solidAt(sx, sy, data)) return true;
 
         // Also check the side sensors used by the real collision code.
         if (!player.wrap) {
@@ -61,7 +66,7 @@ AI = new (function() {
                 var sa = (angle + side) * DEG;
                 var ssx = ss[0] + Math.sin(sa) * sideDist;
                 var ssy = ss[1] - Math.cos(sa) * sideDist;
-                if (ssx < 0 || ssx >= cwidth || ssy < 0 || ssy >= cheight || solidAt(ssx, ssy)) return true;
+                if (ssx < 0 || ssx >= cwidth || ssy < 0 || ssy >= cheight || solidAt(ssx, ssy, data)) return true;
             }
         }
 
@@ -79,13 +84,14 @@ AI = new (function() {
         return false;
     }
 
-    this.rayDistanceAt = function(x, y, angle, wrap, maxDist, thickness) {
+    this.rayDistanceAt = function(x, y, angle, wrap, maxDist, thickness, team) {
         maxDist = maxDist || self.maxRayDistance;
         var rayStartOffset = (thickness || Worm.thickness) + 2;
         var ss = worldToScreen(x, y);
         var rad = angle * DEG;
         var dx = Math.sin(rad);
         var dy = Math.cos(rad);
+        var data = collisionData(team);
 
         for (var dist = rayStartOffset; dist < maxDist; dist += self.rayStep) {
             var sx = ss[0] + dx * dist;
@@ -99,30 +105,31 @@ AI = new (function() {
                 return dist;
             }
 
-            if (solidAt(sx, sy)) return dist;
+            if (solidAt(sx, sy, data)) return dist;
         }
         return maxDist;
     };
 
     this.rayDistance = function(player, angle) {
-        return self.rayDistanceAt(player.x, player.y, angle, player.wrap, self.maxRayDistance, player.thickness);
+        return self.rayDistanceAt(player.x, player.y, angle, player.wrap, self.maxRayDistance, player.thickness, player.team);
     };
 
 
 
     // Sample the virtual pixel value straight ahead up to maxDist.
     // Returns 0 for open space, 999 for the canvas edge, or the wall alpha.
-    this.pixelAtAngle = function(x, y, angle, maxDist, thickness) {
+    this.pixelAtAngle = function(x, y, angle, maxDist, thickness, team) {
         var ss = worldToScreen(x, y);
         var rad = angle * DEG;
         var dx = Math.sin(rad);
         var dy = Math.cos(rad);
         var start = (thickness || Worm.thickness) / 2 + 2;
+        var data = collisionData(team);
         for (var d = start; d < maxDist; d += 2) {
             var sx = ss[0] + dx * d;
             var sy = ss[1] - dy * d;
             if (sx < 0 || sx >= cwidth || sy < 0 || sy >= cheight) return 999;
-            var px = Game.virtualPixels.data[(Math.round(sy) * cwidth + Math.round(sx)) * 4 + 3];
+            var px = data[(Math.round(sy) * cwidth + Math.round(sx)) * 4 + 3];
             if (px > 127) return px;
         }
         return 0;
@@ -134,6 +141,7 @@ AI = new (function() {
             var p = Game.players[i];
             if (!p.alive) continue;
             if (p.number == player.number) continue;
+            if (Game.teamMode && typeof player.team !== "undefined" && player.team === p.team) continue;
             var dx = p.x - player.x;
             var dy = p.y - player.y;
             var d2 = dx * dx + dy * dy;
@@ -247,7 +255,7 @@ AI = new (function() {
             var diff = Math.abs(angleDiff(angleTo, dir));
             if (diff > 50) continue;
 
-            var clear = self.rayDistanceAt(player.x, player.y, angleTo, player.wrap, d + 20, player.thickness);
+            var clear = self.rayDistanceAt(player.x, player.y, angleTo, player.wrap, d + 20, player.thickness, player.team);
             if (clear < d) continue;
 
             bonus += (350 - d) * (1 - diff / 50) * 0.8;
@@ -290,7 +298,7 @@ AI = new (function() {
         var diff = Math.abs(angleDiff(nearest.angle, dir));
         if (diff > 55) return 0;
 
-        var clear = self.rayDistanceAt(player.x, player.y, nearest.angle, player.wrap, nearest.dist + 30, player.thickness);
+        var clear = self.rayDistanceAt(player.x, player.y, nearest.angle, player.wrap, nearest.dist + 30, player.thickness, player.team);
         if (clear < nearest.dist) return 0;
 
         return (700 - nearest.dist) * (1 - diff / 55) * 1.1;
@@ -373,7 +381,7 @@ AI = new (function() {
             }
         }
 
-        var finalDist = self.rayDistanceAt(x, y, angle, player.wrap, self.maxRayDistance, player.thickness);
+        var finalDist = self.rayDistanceAt(x, y, angle, player.wrap, self.maxRayDistance, player.thickness, player.team);
         return { survived: f, x: x, y: y, angle: angle, finalDist: finalDist };
     };
 
@@ -400,7 +408,7 @@ AI = new (function() {
         if (threat && threat.danger > 12) alternatives.push(threat.angle);
         var nearest = self.nearestOpponent(player);
         if (nearest && nearest.dist <= 700) {
-            var clear = self.rayDistanceAt(player.x, player.y, nearest.angle, player.wrap, nearest.dist + 30, player.thickness);
+            var clear = self.rayDistanceAt(player.x, player.y, nearest.angle, player.wrap, nearest.dist + 30, player.thickness, player.team);
             if (clear >= nearest.dist) alternatives.push(nearest.angle);
         }
 
@@ -495,7 +503,7 @@ AI = new (function() {
         if (type == "bomb") {
             // Offensive throw when an opponent is ahead with a clear(ish) line.
             if (nearest && nearest.dist < 420 && Math.abs(angleDiff(nearest.angle, player.angle)) < 40) {
-                var clear = self.rayDistanceAt(player.x, player.y, nearest.angle, player.wrap, nearest.dist + 20, player.thickness);
+                var clear = self.rayDistanceAt(player.x, player.y, nearest.angle, player.wrap, nearest.dist + 20, player.thickness, player.team);
                 if (clear >= nearest.dist - 30) use();
             }
             // Defensive throw at a pursuer breathing down the neck.
@@ -506,13 +514,13 @@ AI = new (function() {
         else if (type == "shot") {
             var shouldShoot = false;
             if (nearest && nearest.dist < 800 && Math.abs(angleDiff(nearest.angle, player.angle)) < 18) {
-                var clear = self.rayDistanceAt(player.x, player.y, nearest.angle, player.wrap, nearest.dist + 20, player.thickness);
+                var clear = self.rayDistanceAt(player.x, player.y, nearest.angle, player.wrap, nearest.dist + 20, player.thickness, player.team);
                 if (clear >= nearest.dist) shouldShoot = true;
             }
             // When cornered, blast a hole through the wall ahead to escape.
             // Don't waste shots on the indestructible canvas edge.
             if (!shouldShoot && forwardDist < 110) {
-                var wallPx = self.pixelAtAngle(player.x, player.y, player.angle, 110, player.thickness);
+                var wallPx = self.pixelAtAngle(player.x, player.y, player.angle, 110, player.thickness, player.team);
                 if (wallPx > 127 && wallPx < 999) shouldShoot = true;
             }
             if (shouldShoot) use();

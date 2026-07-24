@@ -56,6 +56,7 @@ Puddle = function(x, y, owner) {
     GameObject.call(this, x, y, owner);
     this.type = "Puddle";
     this.diameter = 90;
+    this.team = (Game.players[owner] && typeof Game.players[owner].team !== "undefined") ? Game.players[owner].team : -1;
 
     return this;
 };
@@ -93,6 +94,7 @@ OilDrop = function(x, y, owner, angle) {
     this.angle = angle;
     this.targetDistance = 200;
     this.speed = 400;
+    this.team = (Game.players[owner] && typeof Game.players[owner].team !== "undefined") ? Game.players[owner].team : -1;
 
     return this;
 };
@@ -144,6 +146,7 @@ Bomb = function(x, y, owner, angle) {
     this.targetDistance = 200;
     this.speed = 400;
     this.created = +new Date();
+    this.team = (Game.players[owner] && typeof Game.players[owner].team !== "undefined") ? Game.players[owner].team : -1;
 
     return this;
 };
@@ -209,6 +212,7 @@ Explosion = function(x, y, owner) {
     this.type = "Explosion";
     this.diameter = 0;
     this.created = +new Date();
+    this.team = (Game.players[owner] && typeof Game.players[owner].team !== "undefined") ? Game.players[owner].team : -1;
 
     return this;
 };
@@ -274,11 +278,9 @@ Explosion.prototype.draw = function() {
         Game.ctx_bg.fill();
         Game.ctx_bg.restore();
 
-        drawCircle (
-            Game.virtualPixels.data,
+        Game.clearCollisionCircle(
             Math.round(this.x + cwidth / 2), Math.round(cheight / 2 - this.y),
-            Explosion.diameter * 0.5 * scale,
-            0);
+            Explosion.diameter * 0.5 * scale);
 
         this.diameter = Explosion.diameter * scale;
 
@@ -316,11 +318,9 @@ Explosion.prototype.draw = function() {
         Game.ctx_bg.fill();
         Game.ctx_bg.restore();
 
-        drawCircle (
-            Game.virtualPixels.data,
+        Game.clearCollisionCircle(
             Math.round(this.x + cwidth / 2), Math.round(cheight / 2 - this.y),
-            Explosion.diameter * 0.5 + 1,
-            0);
+            Explosion.diameter * 0.5 + 1);
 
         this.diameter = Explosion.diameter;
 
@@ -356,6 +356,7 @@ Mine = function(x, y, owner) {
     this.created = +new Date();
     this.armedAt = this.created + 2000; // 2s arming delay so the owner doesn't blow up instantly
     this.phase = Math.random() * Math.PI * 2;
+    this.team = (Game.players[owner] && typeof Game.players[owner].team !== "undefined") ? Game.players[owner].team : -1;
 
     return this;
 };
@@ -411,6 +412,7 @@ Bullet = function(x, y, owner, angle) {
     this.speed = 700;
     this.prevx = x;
     this.prevy = y;
+    this.team = (Game.players[owner] && typeof Game.players[owner].team !== "undefined") ? Game.players[owner].team : -1;
 
     return this;
 };
@@ -457,8 +459,7 @@ Bullet.prototype.draw = function() {
     Game.ctx_bg.stroke ();
     Game.ctx_bg.restore();
 
-    drawLineThickness( Game.virtualPixels.data, Math.round(px), Math.round(py), Math.round(x), Math.round(y), Worm.thickness + 4, 0 );
-    drawCircleAccurate( Game.virtualPixels.data, x, y, Math.round((Worm.thickness + 4 - 1) / 2), 0 );
+    Game.clearCollisionLine(px, py, x, y, Worm.thickness + 4);
 
     if (x < 0 || x >= cwidth || y < 0 || y >= cheight) {
         Game.removeObject(this);

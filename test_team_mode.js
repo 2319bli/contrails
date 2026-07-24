@@ -1,0 +1,176 @@
+const { chromium } = require('playwright');
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const server = http.createServer((req, res) => {
+  const p = path.join('/Users/141pr/Documents/Battle noodles', req.url === '/' ? 'index.html' : req.url);
+  fs.readFile(p, (err, data) => {
+    if (err) { res.writeHead(404); res.end(); return; }
+    const ext = path.extname(p);
+    const ct = {'.html':'text/html','.js':'application/javascript','.css':'text/css','.png':'image/png'}[ext] || 'application/octet-stream';
+    res.writeHead(200, {'Content-Type': ct});
+    res.end(data);
+  });
+}).listen(8826);
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  const errors = [];
+  const failures = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', msg => {
+    if (msg.type() === 'error' && !msg.text().includes('Failed to load resource')) errors.push(msg.text());
+  });
+  await page.addInitScript(() => { window.disableAuth = true; });
+  await page.goto('http://localhost:8826/');
+  await page.waitForTimeout(800);
+
+  function check(name, cond) {
+    console.log((cond ? 'PASS' : 'FAIL') + ' ' + name);
+    if (!cond) failures.push(name);
+  }
+
+  async function startWith(settings) {
+    await page.evaluate(s => {
+      Object.assign(Settings, s);
+      GameMap.loadRandomMap = function(cb) {
+        GameMap.currentMap = 0;
+        Game.ctx.clearRect(0, 0, cwidth, cheight);
+        Game.ctx_bg.clearRect(0, 0, cwidth, cheight);
+        Game.virtualPixels = Game.ctx_fg.createImageData(cwidth, cheight);
+        GameMap.generateSpawnPoints();
+        cb();
+      };
+      Game.quitGame();
+      Game.startGame();
+      Game.quit = false;
+      Game.step();
+      windowFocused = true;
+      FPS.onTick();
+    }, settings);
+    await page.waitForFunction(() => Game.state === 'started', null, { timeout: 5000 });
+  }
+
+  const base = {
+    players: 4,
+    aiPlayers: [false, false, false, false, false, false, false, false],
+    numPowerups: 0,
+    map: '0',
+    startingPowerup: 'none'
+  };
+
+  // --- Team assignments: even-numbered players vs odd-numbered players --------
+  await startWith(Object.assign({}, base, { mode: 'team' }));
+  const teams = await page.evaluate(() => Game.players.map(p => p.team));
+  check('team mode assigns players 0,2 to team 0', teams[0] === 0 && teams[2] === 0);
+  check('team mode assigns players 1,3 to team 1', teams[1] === 1 && teams[3] === 1);
+  const teamClasses = await page.evaluate(() => ({
+    p0: $('.player.p0').hasClass('team0'),
+    p1: $('.player.p1').hasClass('team1'),
+    p2: $('.player.p2').hasClass('team0'),
+    p3: $('.player.p3').hasClass('team1')
+  }));
+  check('team mode HUD panels show team classes', teamClasses.p0 && teamClasses.p1 && teamClasses.p2 && teamClasses.p3);
+  const teamScoreText = await page.evaluate(() => jQuery('.teamScores').text());
+  check('team mode sidebar shows team scores', /Team 1:\s*0\s*pts/.test(teamScoreText) && /Team 2:\s*0\s*pts/.test(teamScoreText));
+  const scoreHidden = await page.evaluate(() => jQuery('.player.p0 .score').css('visibility') === 'hidden');
+  check('team mode hides per-player score but keeps the gap', scoreHidden);
+
+  // --- Friendly fire in classic mode: same-team bullet kills ------------------
+  await startWith(Object.assign({}, base, { mode: 'classic' }));
+  const noTeamClasses = await page.evaluate(() => {
+    var has = false;
+    for (var i = 0; i < Game.numPlayers; i++) {
+      if (jQuery('.player.p'+i).hasClass('team0') || jQuery('.player.p'+i).hasClass('team1')) has = true;
+    }
+    return !has;
+  });
+  check('classic mode HUD has no team classes', noTeamClasses);
+  const scoreVisible = await page.evaluate(() => jQuery('.player.p0 .score').css('visibility') !== 'hidden');
+  check('classic mode shows per-player score', scoreVisible);
+  const classicKill = await page.evaluate(() => {
+    Game.lastPlayerOvertime = 9999;
+    var shooter = Game.players[0];
+    var target = Game.players[2]; // same team in team mode, but classic ignores teams
+    shooter.x = 0; shooter.y = 0; shooter.angle = 0;
+    target.x = 0; target.y = 220; target.angle = 0;
+    // Freeze everyone so only the bullet moves.
+    for (var i = 0; i < Game.numPlayers; i++) Game.players[i].frozen = true;
+    // Stamp heads for visual/collision state and give the shooter a shot.
+    shooter.drawHead(true);
+    target.drawHead(true);
+    shooter.powerup = Powerups.factory('shot', shooter);
+    shooter.powerup.use();
+    return { bulletExists: Game.objects.some(o => o.type === 'Bullet'), targetAliveBefore: target.alive };
+  });
+  await page.waitForTimeout(500);
+  const classicAfter = await page.evaluate(() => ({
+    targetAlive: Game.players[2].alive,
+    bulletExists: Game.objects.some(o => o.type === 'Bullet')
+  }));
+  check('classic mode: same-team bullet still kills (friendly fire on)', classicKill.targetAliveBefore && !classicAfter.targetAlive);
+
+  // --- Friendly fire on in team mode: same-team bullet kills ------------------
+  await startWith(Object.assign({}, base, { mode: 'team' }));
+  const teamKill = await page.evaluate(() => {
+    Game.lastPlayerOvertime = 9999;
+    var shooter = Game.players[0];
+    var target = Game.players[2]; // teammate
+    shooter.x = 0; shooter.y = 0; shooter.angle = 0;
+    target.x = 0; target.y = 220; target.angle = 0;
+    for (var i = 0; i < Game.numPlayers; i++) Game.players[i].frozen = true;
+    shooter.drawHead(true);
+    target.drawHead(true);
+    shooter.powerup = Powerups.factory('shot', shooter);
+    shooter.powerup.use();
+    return { bulletExists: Game.objects.some(o => o.type === 'Bullet'), targetAliveBefore: target.alive };
+  });
+  await page.waitForTimeout(500);
+  const teamAfter = await page.evaluate(() => ({
+    targetAlive: Game.players[2].alive,
+    bulletExists: Game.objects.some(o => o.type === 'Bullet')
+  }));
+  check('team mode: same-team bullet kills teammate (friendly fire on)', teamKill.targetAliveBefore && !teamAfter.targetAlive);
+
+  // --- Teammates cannot pass through each other -----------------------------
+  await startWith(Object.assign({}, base, { mode: 'team' }));
+  const overlap = await page.evaluate(() => {
+    Game.lastPlayerOvertime = 9999;
+    var p0 = Game.players[0];
+    var p2 = Game.players[2];
+    p0.x = 0; p0.y = 0; p0.prevx = 0; p0.prevy = 0; p0.angle = 0;
+    p2.x = 0; p2.y = 0; p2.prevx = 0; p2.prevy = 0; p2.angle = 0;
+    p0.ignoreCloneCollisionCounter = 0;
+    p2.ignoreCloneCollisionCounter = 0;
+    return p0._detectCollision();
+  });
+  check('team mode: overlapping teammates collide', overlap === 2);
+
+  // --- Team mode still kills opponents ---------------------------------------
+  await startWith(Object.assign({}, base, { mode: 'team' }));
+  const opponentKill = await page.evaluate(() => {
+    Game.lastPlayerOvertime = 9999;
+    var shooter = Game.players[0];
+    var target = Game.players[1]; // opponent
+    shooter.x = 0; shooter.y = 0; shooter.angle = 0;
+    target.x = 0; target.y = 220; target.angle = 0;
+    for (var i = 0; i < Game.numPlayers; i++) Game.players[i].frozen = true;
+    shooter.drawHead(true);
+    target.drawHead(true);
+    shooter.powerup = Powerups.factory('shot', shooter);
+    shooter.powerup.use();
+    return { targetAliveBefore: target.alive };
+  });
+  await page.waitForTimeout(500);
+  const opponentAfter = await page.evaluate(() => ({ targetAlive: Game.players[1].alive }));
+  check('team mode: opponent bullet still kills', opponentKill.targetAliveBefore && !opponentAfter.targetAlive);
+
+  console.log('errors:', errors);
+  await browser.close();
+  server.close();
+
+  if (errors.length) process.exit(1);
+  if (failures.length) { console.log('failures:', failures); process.exit(1); }
+})();

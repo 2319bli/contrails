@@ -219,8 +219,9 @@ PowerupPsychic.prototype.use = function () {
 
     for (var i = 0; i < Game.players.length; i++)
     {
-        if (Game.players[i].number != this.player.number)
-            Game.players[i].frozen = true;
+        var p = Game.players[i];
+        if (p.number == this.player.number) continue;
+        p.frozen = true;
     }
 }
 
@@ -230,7 +231,9 @@ PowerupPsychic.prototype.stopUsing = function () {
 
     for (var i = 0; i < Game.players.length; i++)
     {
-        Game.players[i].frozen = false;
+        var p = Game.players[i];
+        if (p.number == this.player.number) continue;
+        p.frozen = false;
     }
 }
 
@@ -268,9 +271,20 @@ PowerupSpikes.prototype.use = function () {
         Game.ctx.lineTo (x + vx, y - vy);
         Game.ctx.stroke ();
 
-        drawLineThickness( Game.virtualPixels.data, Math.round(x - vx), Math.round(y + vy), Math.round(x + vx), Math.round(y - vy), t - 1, 255 );
-        drawCircle( Game.virtualPixels.data, Math.round(x - vx), Math.round(y + vy), 4, 255 );
-        drawCircle( Game.virtualPixels.data, Math.round(x + vx), Math.round(y - vy), 4, 255 );
+        function writeSpikeCollision(x1, y1, x2, y2, thick) {
+            if (Game.teamMode && Game.teamPixels) {
+                for (var tt = 0; tt < Game.teamPixels.length; tt++) {
+                    drawLineThickness(Game.teamPixels[tt].data, Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2), thick, 255);
+                    drawCircle(Game.teamPixels[tt].data, Math.round(x1), Math.round(y1), 4, 255);
+                    drawCircle(Game.teamPixels[tt].data, Math.round(x2), Math.round(y2), 4, 255);
+                }
+            } else if (Game.virtualPixels) {
+                drawLineThickness(Game.virtualPixels.data, Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2), thick, 255);
+                drawCircle(Game.virtualPixels.data, Math.round(x1), Math.round(y1), 4, 255);
+                drawCircle(Game.virtualPixels.data, Math.round(x2), Math.round(y2), 4, 255);
+            }
+        }
+        writeSpikeCollision(x - vx, y + vy, x + vx, y - vy, t - 1);
 
         angle += 45;
     }
@@ -443,9 +457,8 @@ PowerupDig.prototype._dig = function () {
     carve(Game.ctx_bg);
     carve(Game.ctx);
 
-    // Also clear the collision buffer so the worm can pass through.
-    if (Game.virtualPixels) {
-        var data = Game.virtualPixels.data;
+    // Also clear the collision buffer(s) so the worm can pass through.
+    function clearDigPixels(data) {
         var x0 = Math.max(0, Math.floor(cx - radius));
         var x1 = Math.min(cwidth, Math.ceil(cx + radius));
         var y0 = Math.max(0, Math.floor(cy - radius));
@@ -462,6 +475,11 @@ PowerupDig.prototype._dig = function () {
                 }
             }
         }
+    }
+    if (Game.teamMode && Game.teamPixels) {
+        for (var tt = 0; tt < Game.teamPixels.length; tt++) clearDigPixels(Game.teamPixels[tt].data);
+    } else if (Game.virtualPixels) {
+        clearDigPixels(Game.virtualPixels.data);
     }
 
     // Digging also kills other worms caught in the forward semicircle.

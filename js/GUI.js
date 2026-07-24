@@ -364,6 +364,43 @@ GUI = new (function() {
             return;
         }
 
+        if (Game.teamMode) {
+            // In team mode the surviving team (if any) wins the round.
+            var winningTeam = null;
+            if (playerAlive != -1) {
+                winningTeam = Game.players[playerAlive].team;
+            }
+
+            if (winningTeam !== null) {
+                for (var i = 0; i < Game.numPlayers; i++) {
+                    if (Game.players[i].team === winningTeam) {
+                        Game.players[i].score = Math.min(Settings.ptsToWin, Game.players[i].score + 1);
+                    }
+                }
+            }
+
+            var teamScores = [0, 0];
+            for (var i = 0; i < Game.numPlayers; i++) {
+                teamScores[Game.players[i].team] = Math.max(teamScores[Game.players[i].team], Game.players[i].score);
+            }
+
+            function formatTeamScore(score) {
+                var suffix = score == 1 ? 'pt' : 'pts';
+                return '<b>'+score+'</b> <small>'+suffix+'</small>';
+            }
+
+            for (var t = 0; t < 2; t++) {
+                var isWinner = (t === winningTeam);
+                $(".stats").append('<div class="row"><span class="place">'+(isWinner ? self._formatPlace(1) : self._formatPlace(2))+'</span> '
+                    +'<span class="pl">Team '+(t+1)+'</span> '
+                    +'<div class="gauge"><b style="width: '+Math.max(2, teamScores[t] / Settings.ptsToWin * 100)+'%;"></b></div> '
+                    +'<span class="score">'+formatTeamScore(teamScores[t])+'</span></div>');
+            }
+
+            Game.updateScores();
+            return;
+        }
+
         places = self._addScoringToPlaces (places, playerAlive == -1);
 
         function formatPoints(pts, currentScore) {
@@ -453,37 +490,64 @@ GUI = new (function() {
             $confetti.append('<span style="left:'+Math.random()*100+'%; animation-duration:'+(2+Math.random()*3)+'s; animation-delay:'+(Math.random()*3)+'s; background:'+confettiColors[Math.floor(Math.random()*confettiColors.length)]+';"></span>');
         }
 
-        var players = [];
-        for (var i = 0; i < Game.numPlayers; i++) {
-            players.push({ number: Game.players[i].number, score: Game.players[i].score });
-        }
+        if (Game.teamMode) {
+            var teamScores = [0, 0];
+            for (var i = 0; i < Game.numPlayers; i++) {
+                teamScores[Game.players[i].team] = Math.max(teamScores[Game.players[i].team], Game.players[i].score);
+            }
 
-        players = players.sort(function(a, b) { return b.score - a.score; });
+            var winningTeam = 0;
+            if (teamScores[1] > teamScores[0]) winningTeam = 1;
+            else if (teamScores[1] == teamScores[0]) winningTeam = -1;
 
-        var place = 0;
-        for (var i = 0; i < players.length; i++) {
-            if (i == 0 || players[i].score != players[i - 1].score) place++;
-            players[i].place = place;
-        }
+            if (winningTeam == -1) {
+                $(".resultsPopup .winnerHeader").text("🏆 Winners 🏆");
+                $(".resultsPopup .winnerName").addClass("more").append('<span>Team 1</span><span class="and">AND</span><span>Team 2</span>');
+            }
+            else {
+                $(".resultsPopup .winnerName").append('<span>Team '+(winningTeam+1)+'</span>');
+            }
 
-        var first = [];
-        for (var i = 0; i < players.length; i++) if (players[i].place == 1) first.push(players[i].number);
-
-        if (first.length > 1) {
-            $(".resultsPopup .winnerHeader").text("🏆 Winners 🏆");
-            var list = [];
-            for (var i = 0; i < players.length; i++) if (players[i].place == 1) list.push('<span class="c'+(players[i].number+1)+'">Player '+(players[i].number+1)+'</span>');
-            $(".resultsPopup .winnerName").addClass("more").append(list.join('<span class="and">AND</span>'));
+            for (var t = 0; t < 2; t++) {
+                $(".resultsPopup .stats").append('<div class="row"><span class="place">'+self._formatPlace(t === winningTeam ? 1 : 2)+'</span> '
+                    +'<span class="pl">Team '+(t+1)+'</span> '
+                    +'<div class="gauge"><b style="width: '+Math.max(2, teamScores[t] / Settings.ptsToWin * 100)+'%;"></b></div> '
+                    +'<span class="score"><b>'+teamScores[t]+'</b> '+(teamScores[t] == 1 ? 'pt' : 'pts')+'</span></div>');
+            }
         }
         else {
-            $(".resultsPopup .winnerName").append('<span class="c'+(players[0].number+1)+'">Player '+(players[0].number+1)+'</span>');
-        }
+            var players = [];
+            for (var i = 0; i < Game.numPlayers; i++) {
+                players.push({ number: Game.players[i].number, score: Game.players[i].score });
+            }
 
-        for (var i = 0; i < players.length; i++) {
-            $(".resultsPopup .stats").append('<div class="row"><span class="place">'+self._formatPlace(players[i].place)+'</span> '
-                +'<span class="pl c'+(players[i].number + 1)+'">Player '+(players[i].number + 1)+'</span> '
-                +'<div class="gauge"><b class="b'+(players[i].number + 1)+'" style="width: '+Math.max(2, players[i].score / Settings.ptsToWin * 100)+'%"></b></div> '
-                +'<span class="score"><b>'+players[i].score+'</b> '+(players[i].score == 1 ? 'pt' : 'pts')+'</span></div>');
+            players = players.sort(function(a, b) { return b.score - a.score; });
+
+            var place = 0;
+            for (var i = 0; i < players.length; i++) {
+                if (i == 0 || players[i].score != players[i - 1].score) place++;
+                players[i].place = place;
+            }
+
+            var first = [];
+            for (var i = 0; i < players.length; i++) if (players[i].place == 1) first.push(players[i].number);
+
+            if (first.length > 1) {
+                $(".resultsPopup .winnerHeader").text("🏆 Winners 🏆");
+                var list = [];
+                for (var i = 0; i < players.length; i++) if (players[i].place == 1) list.push('<span class="c'+(players[i].number+1)+'">Player '+(players[i].number+1)+'</span>');
+                $(".resultsPopup .winnerName").addClass("more").append(list.join('<span class="and">AND</span>'));
+            }
+            else {
+                $(".resultsPopup .winnerName").append('<span class="c'+(players[0].number+1)+'">Player '+(players[0].number+1)+'</span>');
+            }
+
+            for (var i = 0; i < players.length; i++) {
+                $(".resultsPopup .stats").append('<div class="row"><span class="place">'+self._formatPlace(players[i].place)+'</span> '
+                    +'<span class="pl c'+(players[i].number + 1)+'">Player '+(players[i].number + 1)+'</span> '
+                    +'<div class="gauge"><b class="b'+(players[i].number + 1)+'" style="width: '+Math.max(2, players[i].score / Settings.ptsToWin * 100)+'%"></b></div> '
+                    +'<span class="score"><b>'+players[i].score+'</b> '+(players[i].score == 1 ? 'pt' : 'pts')+'</span></div>');
+            }
         }
 
         $(".resultsPopup .exit").bind("click", function() {

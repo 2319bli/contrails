@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node test_shield.js && node test_oil_ai.js && node test_powerup_rows3.js && node test_mini.js && node test_mine.js && node test_random.js && node test_ai.js && node test_ai_powerups.js && node test_ai_randomness.js && node test_spawn_shuffle.js && node test_bugfixes.js && node test_pause.js && node test_ai_spatial.js",
+    "test": "node test_shield.js && node test_oil_ai.js && node test_powerup_rows3.js && node test_mini.js && node test_mine.js && node test_random.js && node test_ai.js && node test_ai_powerups.js && node test_ai_randomness.js && node test_spawn_shuffle.js && node test_bugfixes.js && node test_pause.js && node test_ai_spatial.js && node test_team_mode.js",
     "test:auth": "node test_auth.js",
     "test:maps": "node test_map_creator.js && node test_map_move.js && node test_editor_features.js"
   },

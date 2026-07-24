@@ -85,8 +85,8 @@ Worm.prototype.drawHead = function(writeCollision) {
 
     if (this.ghost) Game.ctx.restore();
 
-    if (writeCollision && !this.ghost && Game.virtualPixels) {
-        drawCircleAccurate( Game.virtualPixels.data, x, y, Math.round((this.thickness - 1) / 2), 255 );
+    if (writeCollision) {
+        Game.writeHead(this, x, y, true);
     }
 }
 
@@ -205,12 +205,23 @@ Worm.prototype.draw = function() {
         }
 
         if (!this.ghost) {
-            drawLineThickness( Game.virtualPixels.data, Math.round(px), Math.round(py), Math.round(x), Math.round(y), this.thickness, 255 );
-            //drawCircle( Game.virtualPixels.data, Math.round(x), Math.round(y), 4, 255 );
-            drawCircleAccurate( Game.virtualPixels.data, x, y, Math.round((this.thickness - 1) / 2), 255 );
+            Game.writeTrail(this, px, py, x, y, this.thickness);
         }
 
         if (this.ghost) Game.ctx.restore();
+    }
+
+    // In team mode draw a coloured ring around the head on the foreground canvas
+    // so you can tell teammates apart at a glance (does not leave a trail).
+    if (Game.teamMode && typeof this.team !== "undefined") {
+        var teamRingColors = ["#3498db", "#e74c3c"];
+        Game.ctx_fg.save();
+        Game.ctx_fg.beginPath();
+        Game.ctx_fg.arc(x, y, this.thickness / 2 + 5, 0, Math.PI * 2, false);
+        Game.ctx_fg.strokeStyle = teamRingColors[this.team];
+        Game.ctx_fg.lineWidth = 3;
+        Game.ctx_fg.stroke();
+        Game.ctx_fg.restore();
     }
 
     // Draw an active shield bubble on the foreground canvas.
@@ -340,7 +351,6 @@ Worm.prototype._detectCollision = function() {
             //console.log("ignoring clone");
             continue;
         }
-
         var hitDist = (this.thickness + p.thickness) / 2;
         if ( p.alive && Math.pow(p.x - this.x, 2) + Math.pow(p.y - this.y, 2) < Math.pow(hitDist, 2) ) return 2; // crashed into another worm
     }
@@ -385,15 +395,17 @@ Worm.prototype._detectCollision = function() {
         return false;
     }
 
+    var collisionPixels = Game.getCollisionPixels(this.team).data;
+
     // center
     var px = getPixel(
-        Game.virtualPixels.data,
+        collisionPixels,
         Math.round (x + Math.sin (this.angle * 0.017453) * (t2+1)),
         Math.round (y - Math.cos (this.angle * 0.017453) * (t2+1))
     );
 
-    //putPixel( Game.virtualPixels.data, Math.round (x + Math.sin (this.angle * 0.017453) * (t2+1)), Math.round (y - Math.cos (this.angle * 0.017453) * (t2+1)), 255, 0, this.number * 200, 120 );
-    
+    //putPixel( collisionPixels, Math.round (x + Math.sin (this.angle * 0.017453) * (t2+1)), Math.round (y - Math.cos (this.angle * 0.017453) * (t2+1)), 255, 0, this.number * 200, 120 );
+
     if (this.wrap && px > 127 && px <= 255) { // inner wall
         //console.log("crashed - inner wall");
         return 1;
@@ -412,12 +424,12 @@ Worm.prototype._detectCollision = function() {
     var leftHit = false, rightHit = false;
     //left
     px = getPixel(
-        Game.virtualPixels.data,
+        collisionPixels,
         Math.round (x + Math.sin ((this.angle - 50) * 0.017453) * t2 * 1.4),
         Math.round (y - Math.cos ((this.angle - 50) * 0.017453) * t2 * 1.4)
     );
 
-    //putPixel( Game.virtualPixels.data, Math.round (x + Math.sin ((this.angle - 50) * 0.017453) * t2 * 1.4), Math.round (y - Math.cos ((this.angle - 50) * 0.017453) * t2 * 1.4), 255, 0, this.number * 200, 120 );
+    //putPixel( collisionPixels, Math.round (x + Math.sin ((this.angle - 50) * 0.017453) * t2 * 1.4), Math.round (y - Math.cos ((this.angle - 50) * 0.017453) * t2 * 1.4), 255, 0, this.number * 200, 120 );
     
     if (px > 200) {
 
@@ -428,12 +440,12 @@ Worm.prototype._detectCollision = function() {
 
     //right
     px = getPixel(
-        Game.virtualPixels.data,
+        collisionPixels,
         Math.round (x + Math.sin ((this.angle + 50) * 0.017453) * t2 * 1.4),
         Math.round (y - Math.cos ((this.angle + 50) * 0.017453) * t2 * 1.4)
     );
 
-    //putPixel( Game.virtualPixels.data, Math.round (x + Math.sin ((this.angle + 50) * 0.017453) * t2 * 1.4), Math.round (y - Math.cos ((this.angle + 50) * 0.017453) * t2 * 1.4), 255, 0, this.number * 200, 120 );
+    //putPixel( collisionPixels, Math.round (x + Math.sin ((this.angle + 50) * 0.017453) * t2 * 1.4), Math.round (y - Math.cos ((this.angle + 50) * 0.017453) * t2 * 1.4), 255, 0, this.number * 200, 120 );
     
     if (px > 200) {
 
