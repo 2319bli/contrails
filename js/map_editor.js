@@ -9,7 +9,7 @@ $(function() {
     canvas.width = W;
     canvas.height = H;
 
-    var currentTool = 'pink';
+    var currentTool = 'brush';
     var lastColorTool = 'pink';     // shapes are stamped with this wall colour
     var brushSize = 10;
     var brushSizes = [4, 10, 20, 40];
@@ -56,8 +56,8 @@ $(function() {
         return parsedColors[name];
     }
 
-    function isBrushTool(tool) { return tool === 'pink' || tool === 'grey' || tool === 'erase'; }
-    function isShapeTool(tool) { return tool === 'line' || tool === 'rect' || tool === 'ellipse'; }
+    function isBrushTool(tool) { return tool === 'brush' || tool === 'erase'; }
+    function isShapeTool(tool) { return tool === 'line' || tool === 'rect' || tool === 'ellipse' || tool === 'iceberg'; }
 
     function clearCanvas() {
         ctx.clearRect(0, 0, W, H);
@@ -317,7 +317,7 @@ $(function() {
             wallCtx.globalCompositeOperation = 'destination-out';
         } else {
             wallCtx.globalCompositeOperation = 'source-over';
-            wallCtx.strokeStyle = colors[currentTool] || colors.pink;
+            wallCtx.strokeStyle = colors[currentTool] || colors[lastColorTool] || colors.pink;
         }
         var segs = mirrorVariants(x0, y0, x1, y1);
         wallCtx.beginPath();
@@ -356,6 +356,22 @@ $(function() {
             var rx = Math.max(Math.abs(bx - ax) / 2, 1), ry = Math.max(Math.abs(by - ay) / 2, 1);
             targetCtx.beginPath();
             targetCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+            targetCtx.fill();
+        } else if (tool === 'iceberg') {
+            var r = normalizeRect({ x: ax, y: ay, w: bx - ax, h: by - ay });
+            var cx = r.x + r.w / 2;
+            var cy = r.y + r.h / 2;
+            var icebergPoints = [[130,10],[90,105],[20,130],[-85,95],[-130,-20],[-85,-100],[-18,-135],[70,-110],[115,-55]];
+            var minX = -130, maxX = 130, minY = -135, maxY = 130;
+            var scale = Math.min(r.w / (maxX - minX), r.h / (maxY - minY));
+            var ox = cx - scale * (minX + maxX) / 2;
+            var oy = cy - scale * (minY + maxY) / 2;
+            targetCtx.beginPath();
+            targetCtx.moveTo(ox + scale * icebergPoints[0][0], oy + scale * icebergPoints[0][1]);
+            for (var i = 1; i < icebergPoints.length; i++) {
+                targetCtx.lineTo(ox + scale * icebergPoints[i][0], oy + scale * icebergPoints[i][1]);
+            }
+            targetCtx.closePath();
             targetCtx.fill();
         }
         targetCtx.restore();
@@ -629,7 +645,9 @@ $(function() {
 
     function setTool(tool) {
         currentTool = tool;
-        if (tool === 'pink' || tool === 'grey') lastColorTool = tool;
+        if (tool === 'pink' || tool === 'grey' || tool === 'brush') {
+            lastColorTool = lastColorTool || 'pink';
+        }
         $('#mapEditorModal .tool').removeClass('active');
         $('#mapEditorModal .tool[data-tool="' + tool + '"]').addClass('active');
         shapeAnchor = null;
@@ -646,6 +664,28 @@ $(function() {
     $('#mapEditorModal .tool').on('click', function() {
         setTool($(this).data('tool'));
     });
+
+    function setColor(color) {
+        lastColorTool = color;
+        $('#mapEditorModal .colorSelected').css({ background: colors[color], borderColor: colors[color] });
+        $('#mapEditorModal .colorOptions').removeClass('open');
+    }
+
+    $('#mapEditorModal .colorSelected').on('click', function(e) {
+        e.stopPropagation();
+        $('#mapEditorModal .colorOptions').toggleClass('open');
+    });
+
+    $('#mapEditorModal .colorOption').on('click', function(e) {
+        e.stopPropagation();
+        setColor($(this).data('color'));
+    });
+
+    $(document).on('click', function() {
+        $('#mapEditorModal .colorOptions').removeClass('open');
+    });
+
+    setColor('pink');
 
     // Flood fill -----------------------------------------------------------
 
@@ -764,6 +804,9 @@ $(function() {
         } else if (currentTool.indexOf('object:') === 0) {
             isDrawing = false;
             drawObject(pos.x, pos.y, currentTool.replace('object:', ''));
+        } else if (currentTool === 'fill') {
+            isDrawing = false;
+            fillArea(pos.x, pos.y, lastColorTool);
         } else if (currentTool.indexOf('fill_') === 0) {
             isDrawing = false;
             fillArea(pos.x, pos.y, currentTool.replace('fill_', ''));

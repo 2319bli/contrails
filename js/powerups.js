@@ -493,6 +493,8 @@ PowerupDig.prototype._dig = function () {
         var dx = other.x - p.x;
         var dy = other.y - p.y;
         if (dx * dx + dy * dy <= killRadius2 && dx * worldDirX + dy * worldDirY > 0) {
+            // A shielded worm cannot be dug through.
+            if (other.shield && other.powerup && other.powerup.inUse) continue;
             other.lastDraw = true;
             other.die();
         }
@@ -519,7 +521,7 @@ PowerupDig.prototype._dig = function () {
 PowerupShield = function(player) {
     Powerup.call(this, player);
     this.type = "shield";
-    this.depletionRate = 30;
+    this.depletionRate = 50; // same duration as ghost
     return this;
 };
 extend(PowerupShield, Powerup);

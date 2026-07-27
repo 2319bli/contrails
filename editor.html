@@ -11,19 +11,29 @@
     <div class="siteBanner">
         <h1><b class="c5">Con</b><b class="c6">trails</b></h1>
     </div>
-    <div id="mapEditorModal" class="mapEditorModal" style="display:flex">
+    <div id="mapEditorModal" class="mapEditorModal">
         <div class="mapEditorBox">
-            <a href="index.html" class="close">&times;</a>
-            <h2>Map Creator</h2>
+            <header class="editorHeader">
+                <h2>Map Creator</h2>
+                <a href="index.html" class="backToGame">&larr; Back to game</a>
+            </header>
             <div class="editorWrap">
                 <canvas id="mapEditorCanvas" width="1000" height="720"></canvas>
                 <div class="toolPanel">
-                    <a href="index.html" class="backToGame">&larr; Back to game</a>
-                    <div class="toolGroup">
+                    <div class="toolGroup brushGroup">
                         <label>Brush</label>
-                        <button class="tool active" data-tool="pink">Pink wall</button>
-                        <button class="tool" data-tool="grey">Grey wall</button>
-                        <button class="tool" data-tool="erase">Eraser</button>
+                        <div class="brushTopRow">
+                            <div class="colorPicker">
+                                <button class="colorSelected" title="Wall colour"></button>
+                                <div class="colorOptions">
+                                    <button class="colorOption" data-color="pink" title="Pink"></button>
+                                    <button class="colorOption" data-color="grey" title="Black"></button>
+                                </div>
+                            </div>
+                            <button class="tool active" data-tool="brush" title="Brush"><img src="img/icon_brush.svg" alt="Brush"></button>
+                            <button class="tool" data-tool="fill" title="Fill"><img src="img/icon_fill.svg" alt="Fill"></button>
+                            <button class="tool" data-tool="erase" title="Eraser"><img src="img/icon_eraser.svg" alt="Eraser"></button>
+                        </div>
                         <div class="brushSizes">
                             <button class="brushSize" data-size="4" title="Tiny brush ["><span class="dot d1"></span></button>
                             <button class="brushSize active" data-size="10" title="Small brush"><span class="dot d2"></span></button>
@@ -32,12 +42,11 @@
                         </div>
                     </div>
                     <div class="toolGroup">
-                        <label>Shapes</label>
-                        <button class="tool" data-tool="line">Line</button>
-                        <button class="tool" data-tool="rect">Rectangle</button>
-                        <button class="tool" data-tool="ellipse">Ellipse</button>
-                        <button class="tool" data-tool="fill_pink">Fill pink</button>
-                        <button class="tool" data-tool="fill_grey">Fill grey</button>
+                        <label>Shapes &amp; Objects</label>
+                        <button class="tool" data-tool="line" title="Line"><span class="icon"><svg viewBox="0 0 24 24"><line x1="4" y1="20" x2="20" y2="4" stroke="#5b6470" stroke-width="4" stroke-linecap="round"/></svg></span></button>
+                        <button class="tool" data-tool="rect" title="Square"><span class="icon"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" fill="#5b6470"/></svg></span></button>
+                        <button class="tool" data-tool="ellipse" title="Circle"><span class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#5b6470"/></svg></span></button>
+                        <button class="tool" data-tool="iceberg" title="Iceberg"><span class="icon"><svg viewBox="0 0 24 24"><polygon points="12,2 17,6 20,13 15,20 9,22 3,17 2,10 6,4 9,2" fill="currentColor"/></svg></span></button>
                         <div class="hint">Shapes use the last wall colour you picked</div>
                     </div>
                     <div class="toolGroup">
@@ -63,14 +72,7 @@
                             <button class="toggle mirrorBtn" data-mirror="both">Mirror both</button>
                         </div>
                     </div>
-                    <div class="toolGroup objectGroup">
-                        <label>Objects</label>
-                        <button class="tool" data-tool="object:iceberg">Iceberg</button>
-                        <button class="tool" data-tool="object:greyWallH">Long grey wall</button>
-                        <button class="tool" data-tool="object:greyWallV">Tall grey wall</button>
-                        <button class="tool" data-tool="object:pinkPillar">Pink pillar</button>
-                        <button class="tool" data-tool="object:pinkCircle">Pink circle</button>
-                    </div>
+
                     <div class="actionGroup">
                         <input type="text" class="mapName" placeholder="Map name">
                         <button class="save">Save to account</button>
