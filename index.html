@@ -220,9 +220,18 @@
                         <img src="img/maps/custom.png" data-value="custom" title="Custom map">
                     </div>
                     <div class="customMapInput" style="display:none">
-                        <input type="text" class="customMapId" placeholder="Map ID (7 hex digits)">
-                        <button class="loadCustomMap">Load</button>
-                        <img class="customMapPreview" src="" alt="Custom map preview">
+                        <div class="customMapPreviewWrap">
+                            <img class="customMapPreview" src="" alt="Custom map preview">
+                            <div class="customMapMeta">
+                                <div class="customMapName"></div>
+                                <div class="customMapAuthor"></div>
+                            </div>
+                        </div>
+                        <div class="customMapLoadRow">
+                            <input type="text" class="customMapId" placeholder="Map ID (7 hex digits)">
+                            <button class="loadCustomMap">Load</button>
+                        </div>
+                        <div class="customMapError error"></div>
                     </div>
                 </div>
 

@@ -215,9 +215,13 @@ GUI = new (function() {
                 Settings.save();
                 $(".menu .customMapInput .error").text('');
                 $(".menu .customMapPreview").attr('src', res.image).show();
+                $(".menu .customMapName").text(res.name || 'Custom map');
+                $(".menu .customMapAuthor").text('by ' + (res.author || 'Unknown'));
+                $(".menu .customMapMeta").css('display', 'flex');
             }).fail(function() {
                 $(".menu .customMapInput .error").text('Map not found');
                 $(".menu .customMapPreview").hide();
+                $(".menu .customMapMeta").hide();
             });
             return false;
         });
@@ -233,6 +237,9 @@ GUI = new (function() {
                 url: '/api/maps/' + hex.toUpperCase()
             }).done(function(res) {
                 $(".menu .customMapPreview").attr('src', res.image).show();
+                $(".menu .customMapName").text(res.name || 'Custom map');
+                $(".menu .customMapAuthor").text('by ' + (res.author || 'Unknown'));
+                $(".menu .customMapMeta").css('display', 'flex');
             });
         }
     }
@@ -243,6 +250,7 @@ GUI = new (function() {
         } else {
             $(".menu .customMapInput").hide();
             $(".menu .customMapPreview").hide();
+            $(".menu .customMapMeta").hide();
         }
     }
 

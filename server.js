@@ -141,7 +141,9 @@ app.post('/api/maps/publish', requireAuth, (req, res) => {
         return res.status(400).json({ error: 'Exactly 8 spawn points are required to publish' });
     }
 
-    const data = JSON.stringify({ image, spawns });
+    const user = db.prepare('SELECT username FROM users WHERE id = ?').get(req.session.userId);
+    const author = user ? user.username : 'Unknown';
+    const data = JSON.stringify({ image, spawns, author });
     let mapId = id;
 
     if (mapId) {
@@ -159,7 +161,7 @@ app.post('/api/maps/publish', requireAuth, (req, res) => {
 
     db.prepare('UPDATE maps SET name = ?, data = ?, public_id = ?, published = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
         .run(name.trim(), data, publicId, mapId);
-    res.json({ success: true, publicId, map: { id: mapId, name: name.trim(), spawns } });
+    res.json({ success: true, publicId, author, map: { id: mapId, name: name.trim(), spawns } });
 });
 
 app.get('/api/maps/mine', requireAuth, (req, res) => {
@@ -170,12 +172,18 @@ app.get('/api/maps/mine', requireAuth, (req, res) => {
 
 app.get('/api/maps/:publicId', (req, res) => {
     const publicId = req.params.publicId.toUpperCase();
-    const map = db.prepare('SELECT id, public_id, name, data, owner_id, published FROM maps WHERE public_id = ?').get(publicId);
+    const map = db.prepare(`
+        SELECT m.id, m.public_id, m.name, m.data, m.owner_id, m.published, u.username as author
+        FROM maps m
+        LEFT JOIN users u ON m.owner_id = u.id
+        WHERE m.public_id = ?
+    `).get(publicId);
     if (!map || !map.published) return res.status(404).json({ error: 'Map not found' });
     const parsed = JSON.parse(map.data);
     res.json({
         publicId: map.public_id,
         name: map.name,
+        author: parsed.author || map.author || 'Unknown',
         image: parsed.image,
         spawns: parsed.spawns
     });

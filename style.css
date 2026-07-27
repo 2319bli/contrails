@@ -363,8 +363,13 @@ body.touch .menu .row.controls { display: none; }
 .menu .powerups img.active { opacity: 1; -moz-transform: scale(1.3); -webkit-transform: scale(1.3); transform: scale(1.3); }
 
 .menu .map .radios,
-.menu .mode .radios { float: left; width: 480px; }
-.menu .map .radios img { float: left; width: 50px; height: 36px; opacity: 0.55; margin: 0 8px 8px 0; cursor: pointer; border: solid 2px transparent; border-radius: 4px; }
+.menu .mode .radios { float: left; }
+.menu .map .radios {
+    display: grid;
+    grid-template-columns: repeat(6, 50px);
+    gap: 8px;
+}
+.menu .map .radios img { width: 50px; height: 36px; opacity: 0.55; cursor: pointer; border: solid 2px transparent; border-radius: 4px; }
 .menu .map .radios img:hover { opacity: 0.9; }
 .menu .map .radios img.active { opacity: 1; border-color: #25a6a8; }
 
@@ -1037,6 +1042,33 @@ body.touch .touchPanel { display: block; }
 .menu .customMapInput {
     clear: both;
     padding: 10px 0 0 180px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.menu .customMapPreviewWrap {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+.menu .customMapPreview {
+    display: none;
+    max-width: 200px;
+    max-height: 144px;
+    border: 1px solid #d4dae0;
+    border-radius: 4px;
+}
+.menu .customMapMeta {
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+    padding-top: 4px;
+}
+.menu .customMapName { font-weight: bold; color: #2e3440; font-size: 14px; }
+.menu .customMapAuthor { color: #88929b; font-size: 12px; }
+.menu .customMapLoadRow {
+    display: flex;
+    gap: 6px;
 }
 .menu .customMapInput input {
     padding: 7px 10px;
@@ -1061,15 +1093,7 @@ body.touch .touchPanel { display: block; }
     font-size: 14px;
 }
 .menu .customMapInput button:hover { background: #1a7475; }
-.menu .customMapPreview {
-    display: none;
-    margin-top: 8px;
-    max-width: 200px;
-    max-height: 144px;
-    border: 1px solid #d4dae0;
-    border-radius: 4px;
-}
-.menu .customMapInput .error { color: #c0392b; margin-top: 6px; }
+.menu .customMapInput .error { color: #c0392b; margin-top: 0; }
 
 
 /* --- Separate page layouts --- */
