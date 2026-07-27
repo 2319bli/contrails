@@ -187,6 +187,88 @@ const server = http.createServer((req, res) => {
   });
   check('spikes stroked with round caps', spikeCaps.length === 3 && spikeCaps.every(c => c === 'round'));
 
+  // --- Bug 6: using spikes instantly must not kill the user -------------------
+  await startWith(Object.assign({}, base, { startingPowerup: 'spikes' }));
+  const spikeSurvival = await page.evaluate(() => {
+    Game.lastPlayerOvertime = 9999;
+    var p = Game.players[0];
+    var other = Game.players[1];
+    other.x = 300; other.y = 0; other.frozen = true;
+    p.x = 0; p.y = 0; p.angle = 0;
+    p.powerup.use();
+    return { startedAlive: p.alive };
+  });
+  await page.waitForTimeout(400);
+  const spikeAfter = await page.evaluate(() => ({
+    alive: Game.players[0].alive,
+    frontCounter: Game.players[0].ignoreFrontSensorCounter
+  }));
+  check('spikes instant use: player survives', spikeSurvival.startedAlive && spikeAfter.alive === true);
+  check('spikes instant use: front sensor grace decrements', spikeAfter.frontCounter < 4);
+
+  // --- Bug 7: split clone then original death scores the winner once ---------
+  await startWith(Object.assign({}, base, { startingPowerup: 'split' }));
+  await page.evaluate(() => {
+    Game.lastPlayerOvertime = 9999;
+    var master = Game.players[0];
+    var other = Game.players[1];
+    other.x = 300; other.y = 0; other.frozen = true;
+    master.x = 0; master.y = 0; master.angle = 0;
+    master.powerup.use(); // creates clone at players[2]
+    var clone = Game.players[2];
+    clone.die();
+    master.die();
+  });
+  await page.waitForTimeout(100);
+  const splitScore = await page.evaluate(() => {
+    Game.state = 'roundEnd';
+    var before = Game.players[1].score;
+    GUI.showEndRoundPopup();
+    return {
+      deadEntries: Game.playersDead.map(d => d.player),
+      before: before,
+      after: Game.players[1].score
+    };
+  });
+  check('split scoring: other player gets winning point', splitScore.after === splitScore.before + 1);
+  check('split scoring: dead list contains split player once', splitScore.deadEntries.filter(n => n === 0).length === 1);
+
+  // --- Bug 8: bullet through a wall must not leave thin remnants -------------
+  await startWith(Object.assign({}, base, { startingPowerup: 'shot' }));
+  await page.evaluate(() => {
+    Game.lastPlayerOvertime = 9999;
+    var shooter = Game.players[0];
+    var other = Game.players[1];
+    other.x = 300; other.y = 0; other.frozen = true;
+    // Fire horizontally across the middle of the canvas.
+    shooter.x = -200; shooter.y = 0; shooter.angle = 90; shooter.frozen = true;
+    var wallX = 500, wallY = 300, wallW = 40, wallH = 200;
+    Game.ctx_bg.fillStyle = 'rgb(233, 30, 99)';
+    Game.ctx_bg.fillRect(wallX, wallY, wallW, wallH);
+    var data = Game.virtualPixels.data;
+    for (var py = wallY; py < wallY + wallH; py++) {
+      for (var px = wallX; px < wallX + wallW; px++) {
+        data[(py * cwidth + px) * 4 + 3] = 255;
+      }
+    }
+    shooter.powerup = Powerups.factory('shot', shooter);
+    shooter.powerup.use();
+  });
+  await page.waitForTimeout(700);
+  const bulletClear = await page.evaluate(() => {
+    var img = Game.ctx_bg.getImageData(0, 0, cwidth, cheight).data;
+    var maxAlpha = 0;
+    // Sample through the wall along the bullet's horizontal path (canvas y = 360).
+    for (var x = 490; x <= 550; x++) {
+      for (var y = 355; y <= 365; y++) {
+        var a = img[(y * cwidth + x) * 4 + 3];
+        if (a > maxAlpha) maxAlpha = a;
+      }
+    }
+    return { maxAlpha: maxAlpha };
+  });
+  check('bullet through wall: no thin remnants left', bulletClear.maxAlpha < 30);
+
   console.log('errors:', errors);
   await browser.close();
   server.close();

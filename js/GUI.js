@@ -411,6 +411,12 @@ GUI = new (function() {
                 winningTeam = Game.players[playerAlive].team;
             }
 
+            var prevTeamScores = [];
+            for (var i = 0; i < TeamColors.length; i++) prevTeamScores.push(0);
+            for (var i = 0; i < Game.numPlayers; i++) {
+                prevTeamScores[Game.players[i].team] = Math.max(prevTeamScores[Game.players[i].team], Game.players[i].score);
+            }
+
             if (winningTeam !== null) {
                 for (var i = 0; i < Game.numPlayers; i++) {
                     if (Game.players[i].team === winningTeam) {
@@ -425,12 +431,14 @@ GUI = new (function() {
                 teamScores[Game.players[i].team] = Math.max(teamScores[Game.players[i].team], Game.players[i].score);
             }
 
-            function formatTeamScore(score) {
+            function formatTeamScore(score, delta) {
+                var prefix = delta >= 0 ? '+' : '';
                 var suffix = score == 1 ? 'pt' : 'pts';
-                return '<b>'+score+'</b> <small>'+suffix+'</small>';
+                return '<b class="dif">'+prefix+delta+'</b> <small> = </small> <b>'+score+'</b> <small>'+suffix+'</small>';
             }
 
-            // Build a list of active teams, winner first, then the rest by score.
+            // Build a list of active teams ordered by score, but put the round
+            // winner at the top regardless of its overall score.
             var activeTeams = [];
             for (var t = 0; t < TeamColors.length; t++) {
                 if (Game._teamHasPlayers(t)) activeTeams.push(t);
@@ -445,13 +453,20 @@ GUI = new (function() {
             for (var i = 0; i < activeTeams.length; i++) {
                 var t = activeTeams[i];
                 if (i > 0 && teamScores[t] < teamScores[activeTeams[i - 1]]) place++;
-                var isWinner = (winningTeam !== null && t === winningTeam);
-                var rowPlace = isWinner ? 1 : place;
+                // The round winner always occupies 1st place; everyone else
+                // follows from 2nd onward, with ties sharing a place.
+                var rowPlace;
+                if (winningTeam !== null && i === 0) {
+                    rowPlace = 1;
+                } else {
+                    rowPlace = Math.max(2, place);
+                }
                 var color = TeamColors[t].hex;
+                var delta = teamScores[t] - prevTeamScores[t];
                 $(".stats").append('<div class="row team'+t+'"><span class="place">'+self._formatPlace(rowPlace)+'</span> '
                     +'<span class="pl" style="color:'+color+'">'+TeamColors[t].name+'</span> '
                     +'<div class="gauge"><b style="width: '+Math.max(2, teamScores[t] / Settings.ptsToWin * 100)+'%; background:'+color+';"></b></div> '
-                    +'<span class="score">'+formatTeamScore(teamScores[t])+'</span></div>');
+                    +'<span class="score">'+formatTeamScore(teamScores[t], delta)+'</span></div>');
             }
 
             Game.updateScores();

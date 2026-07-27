@@ -164,9 +164,11 @@ const server = http.createServer((req, res) => {
       rowCount: rows.length,
       first: rows.eq(0).find('.pl').text(),
       firstPlace: rows.eq(0).find('.place').text(),
+      firstScore: rows.eq(0).find('.score').text(),
       firstColor: rows.eq(0).find('.pl').css('color'),
       second: rows.eq(1).find('.pl').text(),
       secondPlace: rows.eq(1).find('.place').text(),
+      secondScore: rows.eq(1).find('.score').text(),
       secondColor: rows.eq(1).find('.pl').css('color')
     };
   });
@@ -175,6 +177,8 @@ const server = http.createServer((req, res) => {
   check('round over popup puts loser second', /Blue/.test(popup.second) && /2/.test(popup.secondPlace));
   check('round over popup colours winner red', popup.firstColor === 'rgb(231, 76, 60)' || popup.firstColor === '#e74c3c');
   check('round over popup colours loser blue', popup.secondColor === 'rgb(52, 152, 219)' || popup.secondColor === '#3498db');
+  check('round over popup shows winner +1 point', /\+1\s*=\s*1\s*pt/.test(popup.firstScore));
+  check('round over popup shows loser +0 points', /\+0\s*=\s*0\s*pts/.test(popup.secondScore));
 
   // --- Round over winner is that round's winner, not overall leader ----------
   await startWith(Object.assign({}, base, { mode: 'team', ptsToWin: 5 }));
@@ -193,11 +197,16 @@ const server = http.createServer((req, res) => {
     return {
       first: rows.eq(0).find('.pl').text(),
       firstPlace: rows.eq(0).find('.place').text(),
-      second: rows.eq(1).find('.pl').text()
+      firstScore: rows.eq(0).find('.score').text(),
+      second: rows.eq(1).find('.pl').text(),
+      secondPlace: rows.eq(1).find('.place').text(),
+      secondScore: rows.eq(1).find('.score').text()
     };
   });
   check('round over popup shows round winner first', /Red/.test(roundWinnerOrder.first) && /1/.test(roundWinnerOrder.firstPlace));
-  check('round over popup shows round loser second', /Blue/.test(roundWinnerOrder.second));
+  check('round over popup shows round loser second', /Blue/.test(roundWinnerOrder.second) && /2/.test(roundWinnerOrder.secondPlace));
+  check('round over popup shows round winner +1 = 2 pts', /\+1\s*=\s*2\s*pts/.test(roundWinnerOrder.firstScore));
+  check('round over popup shows round loser +0 = 3 pts', /\+0\s*=\s*3\s*pts/.test(roundWinnerOrder.secondScore));
 
   // --- Results screen orders teams 1st then 2nd with colours -----------------
   await startWith(Object.assign({}, base, { mode: 'team', ptsToWin: 5 }));

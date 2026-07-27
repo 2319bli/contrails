@@ -443,6 +443,8 @@ Bullet.prototype.draw = function() {
     Game.ctx.save();
     Game.ctx.globalCompositeOperation = 'destination-out';
     Game.ctx.lineWidth = Worm.thickness + 4;
+    Game.ctx.lineCap = 'round';
+    Game.ctx.lineJoin = 'round';
     Game.ctx.beginPath();
     Game.ctx.moveTo (px, py);
     Game.ctx.lineTo (x, y);
@@ -453,6 +455,8 @@ Bullet.prototype.draw = function() {
     Game.ctx_bg.save();
     Game.ctx_bg.globalCompositeOperation = 'destination-out';
     Game.ctx_bg.lineWidth = Worm.thickness + 4;
+    Game.ctx_bg.lineCap = 'round';
+    Game.ctx_bg.lineJoin = 'round';
     Game.ctx_bg.beginPath();
     Game.ctx_bg.moveTo (px, py);
     Game.ctx_bg.lineTo (x, y);

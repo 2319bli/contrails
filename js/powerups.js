@@ -291,7 +291,8 @@ PowerupSpikes.prototype.use = function () {
 
     Game.ctx.lineCap = 'butt'; // restore the default used by worm trails
 
-    this.player.ignoreSideSensorsCounter = 4; // ignore side sensors for 4 60fps frames (or 2 30pfs frames, etc)
+    this.player.ignoreSideSensorsCounter = 4; // ignore side sensors for 4 60fps frames (or 2 30fps frames, etc)
+    this.player.ignoreFrontSensorCounter = 4; // also ignore the front sensor so the user isn't killed by their own spikes
     //Game.addObject(new Bomb(this.player.x, this.player.y, this.player.number, this.player.angle));
 }
 

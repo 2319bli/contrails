@@ -39,6 +39,7 @@ Worm.prototype.spawn = function(x, y, angle, powerup) {
     this.wrap = false; // used by pu_wrap
     this.frozen = false; // used by pu_psychic
     this.ignoreSideSensorsCounter = 0; // used by pu_spikes
+    this.ignoreFrontSensorCounter = 0; // used by pu_spikes
     this.ignoreCloneCollisionCounter = 0; // used by pu_split
     this.ignoreSensorDistance = 0; // used by pu_mini - pixels to travel with collision sensors off
     this.thickness = Worm.thickness; // reset each spawn; mini can change it
@@ -396,22 +397,28 @@ Worm.prototype._detectCollision = function() {
 
     var collisionPixels = Game.getCollisionPixels(this.team).data;
 
-    // center
-    var px = getPixel(
-        collisionPixels,
-        Math.round (x + Math.sin (this.angle * 0.017453) * (t2+1)),
-        Math.round (y - Math.cos (this.angle * 0.017453) * (t2+1))
-    );
+    // The front sensor is ignored for a few frames after using spikes so the
+    // freshly drawn spike collision does not instantly kill the user.
+    if (this.ignoreFrontSensorCounter > 0) {
+        this.ignoreFrontSensorCounter -= 60 / fps;
+    } else {
+        // center
+        var px = getPixel(
+            collisionPixels,
+            Math.round (x + Math.sin (this.angle * 0.017453) * (t2+1)),
+            Math.round (y - Math.cos (this.angle * 0.017453) * (t2+1))
+        );
 
-    //putPixel( collisionPixels, Math.round (x + Math.sin (this.angle * 0.017453) * (t2+1)), Math.round (y - Math.cos (this.angle * 0.017453) * (t2+1)), 255, 0, this.number * 200, 120 );
+        //putPixel( collisionPixels, Math.round (x + Math.sin (this.angle * 0.017453) * (t2+1)), Math.round (y - Math.cos (this.angle * 0.017453) * (t2+1)), 255, 0, this.number * 200, 120 );
 
-    if (this.wrap && px > 127 && px <= 255) { // inner wall
-        //console.log("crashed - inner wall");
-        return 1;
-    }
-    else if (!this.wrap && px > 127) { // inner (255) or outer (999) wall
-        //console.log("crashed - inner or outer wall");
-        return 1;
+        if (this.wrap && px > 127 && px <= 255) { // inner wall
+            //console.log("crashed - inner wall");
+            return 1;
+        }
+        else if (!this.wrap && px > 127) { // inner (255) or outer (999) wall
+            //console.log("crashed - inner or outer wall");
+            return 1;
+        }
     }
 
     if (this.ignoreSideSensorsCounter > 0) {
@@ -496,7 +503,7 @@ Worm.prototype.die = function() {
 
     if (index < Game.numPlayers && Game.players.length > Game.numPlayers) { // this worm is not a clone + there's possibly a clone of this player
         for (var i = Game.numPlayers; i < Game.players.length; i++) { // try to find clones of self
-            if (Game.players[i].number == this.number) { // clone found, swap it with the (now deceased) original
+            if (Game.players[i].number == this.number && Game.players[i].alive) { // alive clone found, swap it with the (now deceased) original
                 Game.players[index] = Game.players[i];
                 Game.players.splice(i, 1);
                 Game.players[index].updateHUD();
