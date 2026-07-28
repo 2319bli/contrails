@@ -269,6 +269,43 @@ const server = http.createServer((req, res) => {
   });
   check('bullet through wall: no thin remnants left', bulletClear.maxAlpha < 30);
 
+  // --- Dark mode toggle and persistence --------------------------------------
+  await startWith(base);
+  const darkTheme = await page.evaluate(() => {
+    Settings.darkMode = true;
+    Settings.save();
+    Settings.applyTheme();
+    return document.documentElement.dataset.theme;
+  });
+  await page.reload({ waitUntil: 'networkidle' });
+  const themeAfterReload = await page.evaluate(() => document.documentElement.dataset.theme);
+  check('dark mode: toggles and persists across reload', darkTheme === 'dark' && themeAfterReload === 'dark');
+
+  // --- Dark mode gameplay arena ----------------------------------------------
+  await startWith(Object.assign({}, base, { darkMode: true }));
+  const gamePixels = await page.evaluate(() => {
+    return new Promise(function(resolve) {
+      var img = new Image();
+      img.onload = function() {
+        GameMap._drawBackgroundMap(img);
+        var bg = Game.ctx_bg.getImageData(0, 0, cwidth, cheight).data;
+        function get(x, y) {
+          var i = (y * cwidth + x) * 4;
+          return { r: bg[i], g: bg[i + 1], b: bg[i + 2], a: bg[i + 3] };
+        }
+        resolve({ empty: get(200, 360), wall: get(500, 360) });
+      };
+      img.src = 'maps/1.png';
+    });
+  });
+  console.log('gamePixels:', gamePixels);
+  check('dark mode gameplay: arena background is dark',
+    gamePixels.empty.r < 40 && gamePixels.empty.g < 45 && gamePixels.empty.b < 55);
+  check('dark mode gameplay: walls are muted grey',
+    gamePixels.wall.r > 110 && gamePixels.wall.r < 135 &&
+    gamePixels.wall.g > 120 && gamePixels.wall.g < 145 &&
+    gamePixels.wall.b > 135 && gamePixels.wall.b < 160);
+
   console.log('errors:', errors);
   await browser.close();
   server.close();

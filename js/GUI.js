@@ -150,6 +150,7 @@ GUI = new (function() {
             $(this).toggleClass("active");
             Settings[$(this).data("option")] = $(this).hasClass("active");
             Settings.save();
+            if ($(this).data("option") === "darkMode") Settings.applyTheme();
             return false;
         });
 

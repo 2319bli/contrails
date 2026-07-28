@@ -4,6 +4,14 @@
 <head>
     <meta charset="utf-8">
     <title>About - Contrails</title>
+    <script>
+        (function() {
+            try {
+                var s = localStorage.settings ? JSON.parse(localStorage.settings) : {};
+                if (s.darkMode) document.documentElement.dataset.theme = 'dark';
+            } catch (e) {}
+        })();
+    </script>
     <meta name="description" content="About Contrails, a local multiplayer browser game.">
     <link rel="stylesheet" href="style.css">
     <link rel="icon" type="image/png" href="img/favicon.png">

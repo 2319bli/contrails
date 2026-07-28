@@ -4,6 +4,14 @@
 <head>
     <meta charset="utf-8">
     <title>Contrails</title>
+    <script>
+        (function() {
+            try {
+                var s = localStorage.settings ? JSON.parse(localStorage.settings) : {};
+                if (s.darkMode) document.documentElement.dataset.theme = 'dark';
+            } catch (e) {}
+        })();
+    </script>
     <meta name="description"
         content="Contrails is a local multiplayer game about growing contrails for up to 8 players that runs in your browser.">
     <meta property="og:image" content="img/og_image.png">
@@ -251,6 +259,11 @@
                 <div class="row touch">
                     <label>Touch controls</label>
                     <div class="checkbox" data-option="touch"></div>
+                </div>
+
+                <div class="row darkMode">
+                    <label>Dark mode</label>
+                    <div class="checkbox" data-option="darkMode"></div>
                 </div>
             </section>
             <section class="start">

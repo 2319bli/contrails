@@ -20,6 +20,7 @@ Settings = new (function() {
     this.mode = "classic";
     this.playerTeams = [0, 4, 0, 4, 0, 4, 0, 4];
     this.startingPowerup = "none";
+    this.darkMode = false;
     this.keyBindings = [
         [37,40,39],
         [86,66,78],
@@ -37,7 +38,12 @@ Settings = new (function() {
                 self[i] = v;
             });
         }
+        self.applyTheme();
     });
+
+    this.applyTheme = function() {
+        document.documentElement.dataset.theme = self.darkMode ? 'dark' : 'light';
+    };
 
 
     this.save = function() {

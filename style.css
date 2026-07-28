@@ -39,6 +39,44 @@
     border:    #e2e6ea  hairlines
 ***/
 
+:root {
+    --ink: #2e3440;
+    --text: #5b6470;
+    --muted: #88929b;
+    --muted-light: #9aa3ad;
+    --accent: #25a6a8;
+    --accent-hover: #1a7475;
+    --surface: #ffffff;
+    --page-bg: #f4f6f8;
+    --card-bg: #f7f8fa;
+    --hover-bg: #eef1f4;
+    --accent-hover-bg: #eef7f7;
+    --border: #e2e6ea;
+    --input-border: #d4dae0;
+    --popup-bg: rgba(255, 255, 255, 0.97);
+    --shadow: rgba(46, 52, 64, 0.15);
+    --error: #c0392b;
+    --success: #2e9e68;
+}
+
+html[data-theme="dark"] {
+    --ink: #eceff4;
+    --text: #c7cdd8;
+    --muted: #8a93a3;
+    --muted-light: #7b8494;
+    --accent: #2eced0;
+    --accent-hover: #1a9b9d;
+    --surface: #2e3440;
+    --page-bg: #1e222b;
+    --card-bg: #363d4a;
+    --hover-bg: #434c5e;
+    --accent-hover-bg: rgba(46, 206, 208, 0.12);
+    --border: #4c566a;
+    --input-border: #4c566a;
+    --popup-bg: rgba(30, 34, 43, 0.97);
+    --shadow: rgba(0, 0, 0, 0.35);
+}
+
 
 
 /*** the boilerplate nextgen jQuery CSS plugin mixin restful world-saving ultimate CSS reset™ ***/
@@ -1329,4 +1367,582 @@ body.aboutPage .menu section.about .backLink:hover {
 .menu section.about .aboutLink:hover {
     background: #2e3440;
     color: #fff;
+}
+
+
+
+/* --- Dark mode overrides --- */
+
+html[data-theme="dark"] body {
+    background-color: var(--page-bg);
+}
+
+html[data-theme="dark"] body.menuActive {
+    background: var(--page-bg) !important;
+}
+
+html[data-theme="dark"] body.authPage,
+html[data-theme="dark"] body.editorPage,
+html[data-theme="dark"] body.aboutPage {
+    background: var(--page-bg);
+}
+
+html[data-theme="dark"] .menu {
+    background: var(--page-bg);
+    color: var(--text);
+}
+
+html[data-theme="dark"] .siteBanner {
+    background: rgba(30, 34, 43, 0.97);
+    border-bottom-color: var(--border);
+    box-shadow: 0 1px 4px var(--shadow);
+}
+
+html[data-theme="dark"] .siteBanner h1 .c6 {
+    color: var(--ink);
+}
+
+html[data-theme="dark"] .menu h2 {
+    color: var(--ink);
+}
+
+html[data-theme="dark"] .menu .row label {
+    color: var(--muted);
+}
+
+html[data-theme="dark"] .menu section.about {
+    background: var(--surface);
+    border-color: var(--border);
+}
+
+html[data-theme="dark"] .menu section.about a {
+    color: var(--accent);
+}
+
+html[data-theme="dark"] .menu section.about a:hover {
+    color: var(--accent-hover);
+}
+
+html[data-theme="dark"] .menu a.start,
+html[data-theme="dark"] .authToggle,
+html[data-theme="dark"] .menu section.about .aboutLink,
+html[data-theme="dark"] body.aboutPage .menu section.about .backLink {
+    background: var(--accent);
+}
+
+html[data-theme="dark"] .menu a.start:hover,
+html[data-theme="dark"] .authToggle:hover,
+html[data-theme="dark"] .menu section.about .aboutLink:hover,
+html[data-theme="dark"] body.aboutPage .menu section.about .backLink:hover {
+    background: var(--accent-hover);
+}
+
+html[data-theme="dark"] .mapEditorToggle {
+    color: var(--accent);
+    background: var(--surface);
+    border-color: var(--accent);
+}
+
+html[data-theme="dark"] .mapEditorToggle:hover {
+    background: var(--accent-hover-bg);
+}
+
+html[data-theme="dark"] .menu .numBox:not(.active),
+html[data-theme="dark"] .menu .aiBox,
+html[data-theme="dark"] .menu .keys .key,
+html[data-theme="dark"] .menu .checkbox,
+html[data-theme="dark"] .menu .radios .num {
+    background: var(--surface);
+    border-color: var(--input-border);
+    color: var(--muted);
+}
+
+html[data-theme="dark"] .menu .numBox:not(.active):hover,
+html[data-theme="dark"] .menu .aiBox:hover,
+html[data-theme="dark"] .menu .keys .key:hover,
+html[data-theme="dark"] .menu .radios .num:hover {
+    background: var(--hover-bg);
+    color: var(--text);
+}
+
+html[data-theme="dark"] .menu .checkbox:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+html[data-theme="dark"] .menu .checkbox.active,
+html[data-theme="dark"] .menu .radios .num.active,
+html[data-theme="dark"] .menu .aiBox.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+}
+
+html[data-theme="dark"] .menu .checkbox.active:hover {
+    background: var(--accent-hover);
+}
+
+html[data-theme="dark"] .menu .map .radios img.active {
+    border-color: var(--accent);
+}
+
+html[data-theme="dark"] .authBox {
+    background: var(--surface);
+    border-color: var(--border);
+    box-shadow: 0 12px 32px var(--shadow);
+}
+
+html[data-theme="dark"] .authBox h2 {
+    color: var(--ink);
+}
+
+html[data-theme="dark"] .authBox input {
+    background: var(--surface);
+    border-color: var(--input-border);
+    color: var(--ink);
+}
+
+html[data-theme="dark"] .authBox input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(46, 206, 208, 0.15);
+}
+
+html[data-theme="dark"] .authBox button {
+    background: var(--accent);
+}
+
+html[data-theme="dark"] .authBox button:hover {
+    background: var(--accent-hover);
+}
+
+html[data-theme="dark"] .authBox button.register {
+    background: var(--surface);
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+html[data-theme="dark"] .authBox button.register:hover {
+    background: var(--accent-hover-bg);
+}
+
+html[data-theme="dark"] .authBox .close {
+    color: var(--muted-light);
+}
+
+html[data-theme="dark"] .authBox .close:hover {
+    color: var(--ink);
+}
+
+html[data-theme="dark"] body.authPage .authBox .back {
+    color: var(--muted);
+}
+
+html[data-theme="dark"] body.authPage .authBox .back:hover {
+    color: var(--accent);
+}
+
+html[data-theme="dark"] .game .sidebar {
+    background: var(--surface);
+    border-left-color: var(--border);
+}
+
+html[data-theme="dark"] .teamScores {
+    background: var(--surface);
+    color: var(--ink);
+}
+
+html[data-theme="dark"] .sidebar .exit {
+    background: var(--accent);
+}
+
+html[data-theme="dark"] .sidebar .exit:hover {
+    background: var(--accent-hover);
+}
+
+html[data-theme="dark"] .notification {
+    background: var(--surface);
+    border-color: var(--border);
+    color: var(--ink);
+    box-shadow: 0 8px 28px var(--shadow);
+}
+
+html[data-theme="dark"] .notification p.playerName {
+    color: var(--accent);
+}
+
+html[data-theme="dark"] .pausePopup {
+    background: var(--popup-bg);
+    border-color: var(--border);
+    box-shadow: 0 16px 48px var(--shadow);
+}
+
+html[data-theme="dark"] .pausePopup .pauseTitle {
+    color: var(--accent);
+}
+
+html[data-theme="dark"] .pausePopup a {
+    border-color: var(--border);
+    color: var(--ink);
+}
+
+html[data-theme="dark"] .pausePopup a:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+html[data-theme="dark"] .pausePopup .hint {
+    color: var(--muted);
+}
+
+html[data-theme="dark"] .statsPopup {
+    background: var(--surface);
+    border-color: var(--border);
+    color: var(--ink);
+    box-shadow: 0 8px 28px var(--shadow);
+}
+
+html[data-theme="dark"] .stats .score {
+    color: var(--muted-light);
+}
+
+html[data-theme="dark"] .stats .score b.dif {
+    color: var(--ink);
+}
+
+html[data-theme="dark"] .stats .score small {
+    color: var(--muted-light);
+}
+
+html[data-theme="dark"] .stats .gauge {
+    background: var(--card-bg);
+}
+
+html[data-theme="dark"] .exitTouch {
+    background-color: var(--text);
+}
+
+html[data-theme="dark"] .exitTouch:hover {
+    background-color: var(--ink);
+}
+
+html[data-theme="dark"] .resultsPopup {
+    background: var(--popup-bg);
+    border-color: var(--border);
+    box-shadow: 0 16px 48px var(--shadow);
+}
+
+html[data-theme="dark"] .resultsPopup .winnerHeader {
+    color: var(--muted);
+}
+
+html[data-theme="dark"] .resultsPopup .winnerName .and {
+    color: var(--muted);
+}
+
+html[data-theme="dark"] .resultsPopup .stats {
+    background: var(--card-bg);
+    border-color: var(--border);
+    color: var(--ink);
+}
+
+html[data-theme="dark"] .resultsPopup .stats .row {
+    border-bottom-color: var(--border);
+}
+
+html[data-theme="dark"] .resultsPopup .stats .place {
+    color: var(--muted);
+}
+
+html[data-theme="dark"] .resultsPopup .stats .score {
+    color: var(--text);
+}
+
+html[data-theme="dark"] .resultsPopup .stats .gauge {
+    background: var(--border);
+}
+
+html[data-theme="dark"] .resultsPopup .exit {
+    background: var(--accent);
+}
+
+html[data-theme="dark"] .resultsPopup .exit:hover {
+    background: var(--accent-hover);
+}
+
+html[data-theme="dark"] .mapEditorBox {
+    background: var(--surface);
+    border-color: var(--border);
+    box-shadow: 0 12px 32px var(--shadow);
+}
+
+html[data-theme="dark"] .toolPanel {
+    background: var(--card-bg);
+    border-color: var(--border);
+}
+
+html[data-theme="dark"] .mapEditorBox h2,
+html[data-theme="dark"] body.editorPage .editorHeader h2 {
+    color: var(--ink);
+}
+
+html[data-theme="dark"] .mapEditorBox .close {
+    color: var(--muted-light);
+}
+
+html[data-theme="dark"] .mapEditorBox .close:hover {
+    color: var(--ink);
+}
+
+html[data-theme="dark"] .toolGroup label,
+html[data-theme="dark"] .actionGroup label {
+    color: var(--muted);
+}
+
+html[data-theme="dark"] .mapEditorBox .tool,
+html[data-theme="dark"] .mapEditorBox .clear,
+html[data-theme="dark"] .mapEditorBox .duplicate,
+html[data-theme="dark"] .mapEditorBox .undo,
+html[data-theme="dark"] .mapEditorBox .redo {
+    background: var(--surface);
+    border-color: var(--input-border);
+    color: var(--text);
+}
+
+html[data-theme="dark"] .mapEditorBox .tool:hover,
+html[data-theme="dark"] .mapEditorBox .clear:hover,
+html[data-theme="dark"] .mapEditorBox .duplicate:hover,
+html[data-theme="dark"] .mapEditorBox .undo:hover,
+html[data-theme="dark"] .mapEditorBox .redo:hover {
+    background: var(--hover-bg);
+}
+
+html[data-theme="dark"] .mapEditorBox .tool.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+}
+
+html[data-theme="dark"] .mapEditorBox .tool.active svg * {
+    fill: #fff;
+    stroke: #fff;
+}
+
+html[data-theme="dark"] .mapEditorBox .undo:disabled,
+html[data-theme="dark"] .mapEditorBox .redo:disabled,
+html[data-theme="dark"] .mapEditorBox .duplicate:disabled {
+    background: var(--hover-bg);
+    color: var(--muted-light);
+    border-color: var(--border);
+}
+
+html[data-theme="dark"] .colorSelected {
+    border-color: var(--input-border);
+}
+
+html[data-theme="dark"] .colorOptions {
+    background: var(--surface);
+    border-color: var(--input-border);
+    box-shadow: 0 2px 6px var(--shadow);
+}
+
+html[data-theme="dark"] .brushSize {
+    background: var(--surface);
+    border-color: var(--input-border);
+}
+
+html[data-theme="dark"] .brushSize:hover {
+    background: var(--hover-bg);
+}
+
+html[data-theme="dark"] .brushSize.active {
+    border-color: var(--accent);
+    background: var(--accent-hover-bg);
+}
+
+html[data-theme="dark"] .brushSize .dot {
+    background: var(--text);
+}
+
+html[data-theme="dark"] .mapEditorBox .hint {
+    color: var(--muted-light);
+}
+
+html[data-theme="dark"] .toggle {
+    background: var(--surface);
+    border-color: var(--input-border);
+    color: var(--text);
+}
+
+html[data-theme="dark"] .toggle:hover {
+    background: var(--hover-bg);
+}
+
+html[data-theme="dark"] .toggle.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+}
+
+html[data-theme="dark"] .actionGroup input {
+    background: var(--surface);
+    border-color: var(--input-border);
+    color: var(--ink);
+}
+
+html[data-theme="dark"] .actionGroup input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(46, 206, 208, 0.15);
+}
+
+html[data-theme="dark"] .actionGroup button {
+    background: var(--accent);
+}
+
+html[data-theme="dark"] .actionGroup button:hover {
+    background: var(--accent-hover);
+}
+
+html[data-theme="dark"] .actionGroup button.publish {
+    background: var(--surface);
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+html[data-theme="dark"] .actionGroup button.publish:hover {
+    background: var(--accent-hover-bg);
+}
+
+html[data-theme="dark"] .actionGroup button.publish:disabled {
+    background: var(--hover-bg);
+    color: var(--muted-light);
+    border-color: var(--border);
+}
+
+html[data-theme="dark"] .actionGroup button.download,
+html[data-theme="dark"] .actionGroup button.upload {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--input-border);
+}
+
+html[data-theme="dark"] .actionGroup button.download:hover,
+html[data-theme="dark"] .actionGroup button.upload:hover {
+    background: var(--hover-bg);
+}
+
+html[data-theme="dark"] .mapEditorBox .mapList {
+    border-top-color: var(--border);
+}
+
+html[data-theme="dark"] .mapEditorBox .mapListItem:hover {
+    background: var(--hover-bg);
+}
+
+html[data-theme="dark"] .menu .customMapPreview {
+    border-color: var(--input-border);
+}
+
+html[data-theme="dark"] .menu .customMapName {
+    color: var(--ink);
+}
+
+html[data-theme="dark"] .menu .customMapAuthor {
+    color: var(--muted);
+}
+
+html[data-theme="dark"] .menu .customMapInput input {
+    background: var(--surface);
+    border-color: var(--input-border);
+    color: var(--ink);
+}
+
+html[data-theme="dark"] .menu .customMapInput input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(46, 206, 208, 0.15);
+}
+
+html[data-theme="dark"] .menu .customMapInput button {
+    background: var(--accent);
+}
+
+html[data-theme="dark"] .menu .customMapInput button:hover {
+    background: var(--accent-hover);
+}
+
+html[data-theme="dark"] body.editorPage .editorHeader {
+    background: var(--surface);
+    border-bottom-color: var(--border);
+}
+
+html[data-theme="dark"] body.editorPage .editorHeader .backToGame {
+    color: var(--accent);
+}
+
+html[data-theme="dark"] body.editorPage .editorHeader .backToGame:hover {
+    color: var(--accent-hover);
+}
+
+html[data-theme="dark"] body.aboutPage .menu section.about {
+    background: var(--surface);
+    box-shadow: 0 2px 8px var(--shadow);
+}
+
+html[data-theme="dark"] body.aboutPage .menu section.about h2 {
+    color: var(--ink);
+}
+
+html[data-theme="dark"] body.aboutPage .menu section.about h3 {
+    color: var(--accent);
+}
+
+html[data-theme="dark"] body.aboutPage .menu section.about p {
+    color: var(--text);
+}
+
+html[data-theme="dark"] body.aboutPage .menu section.about .powerupCard {
+    background: var(--card-bg);
+    border-color: var(--border);
+    box-shadow: 0 2px 0 var(--shadow);
+}
+
+html[data-theme="dark"] body.aboutPage .menu section.about .powerupCard h4 {
+    color: var(--ink);
+}
+
+html[data-theme="dark"] body.aboutPage .menu section.about .powerupCard p {
+    color: var(--text);
+}
+
+html[data-theme="dark"] body.aboutPage .menu section.about a {
+    color: var(--accent);
+}
+
+html[data-theme="dark"] body.aboutPage .menu section.about a:hover {
+    color: var(--ink);
+}
+
+html[data-theme="dark"] body.aboutPage .menu section.about .backLink {
+    background: var(--accent);
+    color: #fff;
+}
+
+html[data-theme="dark"] body.aboutPage .menu section.about .backLink:hover {
+    background: var(--ink);
+    color: #fff;
+}
+
+
+html[data-theme="dark"] body {
+    background: var(--page-bg) !important;
+}
+
+html[data-theme="dark"] .game .container {
+    background: var(--page-bg) !important;
+}
+
+/* The dark play area (#1e222b) meets the deadly canvas-edge "outer wall" at
+   the arena border. Give the area behind/around the canvas a lighter grey so
+   that boundary is visible instead of blending into an equally dark surround. */
+html[data-theme="dark"] .game {
+    background: var(--surface);
 }
