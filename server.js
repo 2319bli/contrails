@@ -38,6 +38,12 @@ db.exec(`
         FOREIGN KEY (owner_id) REFERENCES users(id)
     )
 `);
+db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_maps_published_name ON maps(published, name)
+`);
+db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_maps_published_updated ON maps(published, updated_at)
+`);
 
 const sessionSecret = process.env.SESSION_SECRET || 'contrails-secret-change-me';
 
@@ -168,6 +174,56 @@ app.get('/api/maps/mine', requireAuth, (req, res) => {
     const rows = db.prepare('SELECT id, public_id, name, published, created_at FROM maps WHERE owner_id = ? ORDER BY updated_at DESC')
         .all(req.session.userId);
     res.json({ maps: rows });
+});
+
+app.get('/api/maps', (req, res) => {
+    const q = (req.query.q || '').trim();
+    const field = req.query.field || 'all';
+    const sort = req.query.sort || 'updated';
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 20));
+    const offset = (page - 1) * limit;
+
+    const allowedFields = { all: true, name: true, author: true, id: true };
+    const safeField = allowedFields[field] ? field : 'all';
+
+    const allowedSorts = { updated: 'm.updated_at DESC', name: 'm.name COLLATE NOCASE ASC', author: 'u.username COLLATE NOCASE ASC' };
+    const orderBy = allowedSorts[sort] || allowedSorts.updated;
+
+    let where = 'WHERE m.published = 1';
+    const params = [];
+
+    if (q) {
+        const term = '%' + q.toLowerCase() + '%';
+        if (safeField === 'name') {
+            where += ' AND LOWER(m.name) LIKE ?';
+            params.push(term);
+        } else if (safeField === 'author') {
+            where += ' AND LOWER(u.username) LIKE ?';
+            params.push(term);
+        } else if (safeField === 'id') {
+            where += ' AND LOWER(m.public_id) LIKE ?';
+            params.push(term);
+        } else {
+            where += ' AND (LOWER(m.name) LIKE ? OR LOWER(m.public_id) LIKE ? OR LOWER(COALESCE(u.username, \'\')) LIKE ?)';
+            params.push(term, term, term);
+        }
+    }
+
+    const countSql = `SELECT COUNT(*) as total FROM maps m LEFT JOIN users u ON m.owner_id = u.id ${where}`;
+    const total = db.prepare(countSql).get(...params).total;
+
+    const listSql = `
+        SELECT m.public_id as publicId, m.name, m.updated_at as updatedAt, COALESCE(u.username, 'Unknown') as author
+        FROM maps m
+        LEFT JOIN users u ON m.owner_id = u.id
+        ${where}
+        ORDER BY ${orderBy}
+        LIMIT ? OFFSET ?
+    `;
+    const rows = db.prepare(listSql).all(...params, limit, offset);
+
+    res.json({ maps: rows, total, page, limit });
 });
 
 app.get('/api/maps/:publicId', (req, res) => {

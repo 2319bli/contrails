@@ -1132,6 +1132,15 @@ body.touch .touchPanel { display: block; }
 }
 .menu .customMapInput button:hover { background: #1a7475; }
 .menu .customMapInput .error { color: #c0392b; margin-top: 0; }
+.menu .customMapInput .browseMapsLink {
+    display: inline-block;
+    margin-top: 8px;
+    font-size: 13px;
+    font-weight: bold;
+    color: #25a6a8;
+    text-decoration: none;
+}
+.menu .customMapInput .browseMapsLink:hover { color: #1a7475; text-decoration: underline; }
 
 
 /* --- Separate page layouts --- */
@@ -1825,6 +1834,7 @@ html[data-theme="dark"] .actionGroup button.upload {
     border-color: var(--input-border);
 }
 
+
 html[data-theme="dark"] .actionGroup button.download:hover,
 html[data-theme="dark"] .actionGroup button.upload:hover {
     background: var(--hover-bg);
@@ -1867,6 +1877,14 @@ html[data-theme="dark"] .menu .customMapInput button {
 
 html[data-theme="dark"] .menu .customMapInput button:hover {
     background: var(--accent-hover);
+}
+
+html[data-theme="dark"] .menu .customMapInput .browseMapsLink {
+    color: var(--accent);
+}
+
+html[data-theme="dark"] .menu .customMapInput .browseMapsLink:hover {
+    color: var(--accent-hover);
 }
 
 html[data-theme="dark"] body.editorPage .editorHeader {
@@ -1945,4 +1963,189 @@ html[data-theme="dark"] .game .container {
    that boundary is visible instead of blending into an equally dark surround. */
 html[data-theme="dark"] .game {
     background: var(--surface);
+}
+
+/* --- Map browser page --- */
+body.mapsPage {
+    background: var(--page-bg);
+    min-height: 100%;
+}
+.mapsPage .siteBanner {
+    padding: 30px 0 10px;
+    text-align: center;
+}
+.mapsBox {
+    max-width: 960px;
+    margin: 0 auto 40px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    box-shadow: 0 2px 8px var(--card-shadow);
+    color: var(--text);
+}
+.mapsBox h2 {
+    margin-top: 0;
+    color: var(--ink);
+}
+.mapsBox .back {
+    display: inline-block;
+    margin-bottom: 12px;
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: bold;
+}
+.mapsBox .back:hover {
+    color: var(--accent-hover);
+}
+.mapSearch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 20px 0;
+    align-items: stretch;
+}
+.mapSearch input,
+.mapSearch select,
+.mapSearch button {
+    font-family: inherit;
+    font-size: 15px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 8px 12px;
+    background: var(--input-bg);
+    color: var(--text);
+}
+.mapSearch input {
+    flex: 1 1 220px;
+    min-width: 160px;
+}
+.mapSearch select {
+    flex: 0 0 auto;
+    cursor: pointer;
+}
+.mapSearch button {
+    flex: 0 0 auto;
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: bold;
+    cursor: pointer;
+}
+.mapSearch button:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+}
+.mapResults {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+}
+.mapCard {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.mapCard:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px var(--card-shadow);
+}
+.mapThumb {
+    height: 120px;
+    background: var(--page-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+}
+.mapThumb img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+.mapThumbPlaceholder {
+    font-size: 32px;
+    font-weight: bold;
+    color: var(--muted);
+}
+.mapInfo {
+    padding: 12px;
+}
+.mapName {
+    font-size: 16px;
+    font-weight: bold;
+    color: var(--ink);
+    word-break: break-word;
+}
+.mapMeta {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+}
+.mapPlay {
+    display: inline-block;
+    margin-top: 10px;
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 14px;
+}
+.mapPlay:hover {
+    color: var(--accent-hover);
+}
+.mapLoading,
+.mapEmpty {
+    padding: 40px 0;
+    text-align: center;
+    color: var(--muted);
+    grid-column: 1 / -1;
+}
+.mapPagination {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    margin-top: 24px;
+}
+.mapPagination button {
+    font-family: inherit;
+    font-size: 14px;
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--card-bg);
+    color: var(--text);
+    cursor: pointer;
+}
+.mapPagination button:hover:not(:disabled) {
+    background: var(--hover-bg);
+}
+.mapPagination button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+.mapPagination button.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+}
+
+/* Dark mode adjustments for map browser */
+html[data-theme="dark"] body.mapsPage {
+    background: var(--page-bg);
+}
+html[data-theme="dark"] .mapsBox,
+html[data-theme="dark"] .mapCard,
+html[data-theme="dark"] .mapPagination button {
+    background: var(--card-bg);
+}
+html[data-theme="dark"] .mapSearch input,
+html[data-theme="dark"] .mapSearch select {
+    background: var(--input-bg);
+    color: var(--text);
+    border-color: var(--border);
 }

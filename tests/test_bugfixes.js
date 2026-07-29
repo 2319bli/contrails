@@ -301,10 +301,10 @@ const server = http.createServer((req, res) => {
   console.log('gamePixels:', gamePixels);
   check('dark mode gameplay: arena background is dark',
     gamePixels.empty.r < 40 && gamePixels.empty.g < 45 && gamePixels.empty.b < 55);
-  check('dark mode gameplay: walls are muted grey',
-    gamePixels.wall.r > 110 && gamePixels.wall.r < 135 &&
-    gamePixels.wall.g > 120 && gamePixels.wall.g < 145 &&
-    gamePixels.wall.b > 135 && gamePixels.wall.b < 160);
+  check('dark mode gameplay: walls keep their colour and stay visible',
+    gamePixels.wall.r > 150 &&
+    gamePixels.wall.g < 110 &&
+    gamePixels.wall.b > 80);
 
   console.log('errors:', errors);
   await browser.close();

@@ -243,6 +243,30 @@ GUI = new (function() {
                 $(".menu .customMapMeta").css('display', 'flex');
             });
         }
+
+        // Allow linking directly to a custom map via ?map=PUBLICID (e.g. from Browse maps).
+        var mapParamMatch = window.location.search.match(/[?&]map=([0-9a-fA-F]+)/);
+        if (mapParamMatch) {
+            var mapHex = mapParamMatch[1].toUpperCase();
+            Settings.map = 'custom:' + mapHex;
+            Settings.save();
+            $(".menu .radios > .active").removeClass("active");
+            $(".menu .radios > [data-value=custom]").addClass("active");
+            $(".menu .customMapInput").show();
+            $(".menu .customMapId").val(mapHex);
+            $.ajax({
+                type: 'GET',
+                url: '/api/maps/' + mapHex
+            }).done(function(res) {
+                $(".menu .customMapPreview").attr('src', res.image).show();
+                $(".menu .customMapName").text(res.name || 'Custom map');
+                $(".menu .customMapAuthor").text('by ' + (res.author || 'Unknown'));
+                $(".menu .customMapMeta").css('display', 'flex');
+            });
+            if (history.replaceState) {
+                history.replaceState(null, '', window.location.pathname);
+            }
+        }
     }
 
     this.onMapOptionChanged = function(value) {
