@@ -292,6 +292,7 @@ Game = new (function() {
 
         this.state = "loading";
         this.roundStartedTime = +new Date();
+        if (typeof Lasers != "undefined") Lasers.reset(this.roundStartedTime);
 
         this.ctx.clearRect (0, 0, cwidth, cheight);
         this.ctx_bg.clearRect (0, 0, cwidth, cheight);
@@ -568,6 +569,11 @@ Game = new (function() {
             //self.ctx_fg.putImageData(self.virtualPixels, 0, 0); // debug drawing
             for (var i = 0; i < self.objects.length; i++) {
                 self.objects[i].draw ();
+            }
+
+            if (typeof Lasers != "undefined") {
+                Lasers.update();
+                Lasers.draw(self.ctx_fg);
             }
 
             if (Settings.lowPerf) {
