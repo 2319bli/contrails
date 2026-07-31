@@ -246,6 +246,15 @@ Game = new (function() {
 
         this.numPlayers = Settings.players;
 
+        if (Settings.mode === "team") {
+            var distinct = [];
+            for (var i = 0; i < this.numPlayers; i++) {
+                var t = Settings.playerTeams[i] % TeamColors.length;
+                if (distinct.indexOf(t) === -1) distinct.push(t);
+            }
+            if (distinct.length < 2) return;
+        }
+
         for (var i = 0; i < 8; i++) {
             if (i < this.numPlayers) {
                 this.players.push ( new Worm(i) );

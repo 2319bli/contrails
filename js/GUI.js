@@ -38,6 +38,7 @@ GUI = new (function() {
         }, 2000);
 
         $(".menu a.start").click(function() {
+            if ($(this).hasClass('disabled')) return false;
             //Settings.processForm();
             Game.startGame();
             return false;
@@ -126,7 +127,7 @@ GUI = new (function() {
                 return false;
             }
             else if (e.keyCode == 32) {
-                Game.startGame();
+                if (!$(".menu a.start").hasClass('disabled')) Game.startGame();
             }
         });
 
@@ -189,7 +190,31 @@ GUI = new (function() {
                 var team = Settings.playerTeams[player] % TeamColors.length;
                 $(this).find(".ring").css({ borderColor: TeamColors[team].hex });
             });
+            validateTeams();
         }
+
+        function validateTeams() {
+            var $start = $(".menu a.start");
+            var $error = $(".menu .teamError");
+            if (Settings.mode === "team") {
+                var teams = [];
+                for (var i = 0; i < Settings.players; i++) {
+                    teams.push(Settings.playerTeams[i] % TeamColors.length);
+                }
+                var distinct = [];
+                for (var i = 0; i < teams.length; i++) {
+                    if (distinct.indexOf(teams[i]) === -1) distinct.push(teams[i]);
+                }
+                if (distinct.length < 2) {
+                    $start.addClass("disabled");
+                    $error.text("Team mode needs at least two different teams.");
+                    return;
+                }
+            }
+            $start.removeClass("disabled");
+            $error.text("");
+        }
+        self.validateTeams = validateTeams;
 
         $(".menu .teamBox").click(function() {
             var player = $(this).data("player") * 1;

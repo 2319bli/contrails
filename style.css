@@ -436,6 +436,18 @@ body.touch .menu .row.controls { display: none; }
     transition:         background-color 0.25s linear;
 }
 .menu a.start:hover { background: #1a7475; }
+.menu a.start.disabled {
+    background: #9aa3ad !important;
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+.menu .teamError {
+    clear: both;
+    margin-top: 8px;
+    font-size: 13px;
+    color: #c0392b;
+}
 
 .menu .popout {
     position: fixed; top: 0; right: 0; z-index: 101;
@@ -1444,6 +1456,11 @@ html[data-theme="dark"] .authToggle:hover,
 html[data-theme="dark"] .menu section.about .aboutLink:hover,
 html[data-theme="dark"] body.aboutPage .menu section.about .backLink:hover {
     background: var(--accent-hover);
+}
+
+html[data-theme="dark"] .menu a.start.disabled {
+    background: var(--muted) !important;
+    opacity: 0.5;
 }
 
 html[data-theme="dark"] .mapEditorToggle {

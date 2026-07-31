@@ -62,6 +62,25 @@ const server = http.createServer((req, res) => {
     playerTeams: [0, 4, 0, 4, 0, 4, 0, 4]
   };
 
+  // --- Invalid team configuration: all players on the same team ---------------
+  await page.evaluate(() => {
+    Settings.mode = 'team';
+    Settings.players = 4;
+    Settings.playerTeams = [0, 0, 0, 0, 0, 0, 0, 0];
+    GUI.validateTeams();
+  });
+  const invalidState = await page.evaluate(() => ({
+    disabled: $('.menu a.start').hasClass('disabled'),
+    error: $('.menu .teamError').text()
+  }));
+  check('team mode disables start when all players are on the same team', invalidState.disabled);
+  check('team mode shows error when all players are on the same team', /at least two different teams/.test(invalidState.error));
+
+  await page.click('.menu a.start');
+  await page.waitForTimeout(200);
+  const stillMenu = await page.evaluate(() => Game.state);
+  check('team mode does not start when all players are on the same team', stillMenu !== 'started');
+
   // --- Team assignments: even-numbered players vs odd-numbered players --------
   await startWith(Object.assign({}, base, { mode: 'team' }));
   const teams = await page.evaluate(() => Game.players.map(p => p.team));
