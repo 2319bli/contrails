@@ -326,7 +326,8 @@ AI = new (function() {
                     awayX = 1; awayY = 0;
                 }
                 var angle = Math.atan2(awayX, awayY) / DEG;
-                consider(angle, radius - d, Lasers.state === 'firing' ? 0 : 2);
+                // Scale laser danger so even being just inside the firing zone triggers a dodge.
+                consider(angle, (radius - d) * 3, Lasers.state === 'firing' ? 0 : 2);
             }
         }
 
@@ -527,7 +528,7 @@ AI = new (function() {
             }
         }
 
-        if (best.score >= self.lookaheadFrames * 12 * 0.6) return best.angle;
+        if (best.score >= self.lookaheadFrames * 12 * 0.6 && !(threat && threat.danger > 10)) return best.angle;
 
         // The primary gap leads to trouble soon; try a handful of alternatives,
         // including a direct line to the nearest opponent if one is visible.

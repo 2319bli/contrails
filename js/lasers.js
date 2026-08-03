@@ -1,55 +1,60 @@
 Lasers = new (function() {
     var self = this;
 
-    this.cycle = 10000;       // ms between volleys
-    this.warning = 3000;      // ms of warning before firing
-    this.duration = 1500;     // ms the beams stay active
+    this.cycle = 6000;        // ms between volleys
+    this.warning = 2000;      // ms of warning before firing
+    this.duration = 1000;     // ms the beams stay active
     this.thickness = 18;
     this.state = 'idle';      // 'idle', 'warning', 'firing'
     this.nextWarning = 0;
     this.nextFire = 0;
 
-    // Beam endpoints are stored in worm-relative coordinates (origin at arena centre).
-    // Patterns are chosen randomly for each volley.
-    this.patterns = {
-        threeVertical: [
-            { start: { x: -250, y:  360 }, end: { x: -250, y: -360 } },
-            { start: { x:   0,  y:  360 }, end: { x:   0,  y: -360 } },
-            { start: { x:  250, y:  360 }, end: { x:  250, y: -360 } }
-        ],
-        twoVertical: [
-            { start: { x: -250, y:  360 }, end: { x: -250, y: -360 } },
-            { start: { x:  250, y:  360 }, end: { x:  250, y: -360 } }
-        ],
-        oneVertical: [
-            { start: { x: 0, y:  360 }, end: { x: 0, y: -360 } }
-        ],
-        twoHorizontal: [
-            { start: { x: -500, y:  120 }, end: { x: 500, y:  120 } },
-            { start: { x: -500, y: -120 }, end: { x: 500, y: -120 } }
-        ],
-        oneHorizontal: [
-            { start: { x: -500, y: 0 }, end: { x: 500, y: 0 } }
-        ],
-        bothDiagonals: [
-            { start: { x: -500, y:  360 }, end: { x: 500, y: -360 } },
-            { start: { x:  500, y:  360 }, end: { x: -500, y: -360 } }
-        ]
-    };
-    this.patternNames = Object.keys(this.patterns);
-    this.patternName = 'threeVertical';
-    this.beams = this.patterns.threeVertical;
+    // Each laser type is an independent beam. Every volley randomly toggles each
+    // type on or off (at least one type is always on).
+    this.types = [
+        { name: 'vLeftQuarter',    beam: { start: { x: -250, y:  360 }, end: { x: -250, y: -360 } } },
+        { name: 'vLeftThird',      beam: { start: { x: -333.333, y:  360 }, end: { x: -333.333, y: -360 } } },
+        { name: 'vHalf',           beam: { start: { x: 0, y:  360 }, end: { x: 0, y: -360 } } },
+        { name: 'vRightThird',     beam: { start: { x: 333.333, y:  360 }, end: { x: 333.333, y: -360 } } },
+        { name: 'vRightQuarter',   beam: { start: { x: 250, y:  360 }, end: { x: 250, y: -360 } } },
+        { name: 'hTopThird',       beam: { start: { x: -500, y:  120 }, end: { x: 500, y:  120 } } },
+        { name: 'hHalf',           beam: { start: { x: -500, y: 0 }, end: { x: 500, y: 0 } } },
+        { name: 'hBottomThird',    beam: { start: { x: -500, y: -120 }, end: { x: 500, y: -120 } } },
+        { name: 'leadingDiagonal', beam: { start: { x: -500, y:  360 }, end: { x: 500, y: -360 } } },
+        { name: 'backwardsDiagonal', beam: { start: { x: 500, y:  360 }, end: { x: -500, y: -360 } } }
+    ];
 
-    this.setPattern = function(name) {
-        if (self.patterns[name]) {
-            self.beams = self.patterns[name];
-            self.patternName = name;
+    this.typeMap = {};
+    this.typeNames = [];
+    for (var i = 0; i < this.types.length; i++) {
+        this.typeMap[this.types[i].name] = this.types[i];
+        this.typeNames.push(this.types[i].name);
+    }
+
+    this.activeTypes = [];
+    this.patternName = '';
+    this.beams = [];
+
+    this.setTypes = function(names) {
+        var active = [];
+        for (var i = 0; i < names.length; i++) {
+            if (self.typeMap[names[i]]) active.push(names[i]);
         }
+        if (active.length === 0) active = [self.typeNames[0]];
+        self.activeTypes = active;
+        self.beams = active.map(function(n) { return self.typeMap[n].beam; });
+        self.patternName = active.join('+');
     };
 
     this._pickPattern = function() {
-        var name = self.patternNames[Math.floor(Math.random() * self.patternNames.length)];
-        self.setPattern(name);
+        var active = [];
+        do {
+            active = [];
+            for (var i = 0; i < self.typeNames.length; i++) {
+                if (Math.random() < 0.5) active.push(self.typeNames[i]);
+            }
+        } while (active.length === 0);
+        self.setTypes(active);
     };
 
     this.reset = function(roundStart) {

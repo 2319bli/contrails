@@ -58,22 +58,24 @@ const server = http.createServer((req, res) => {
   });
   await page.waitForFunction(() => Game.state === 'started', null, { timeout: 5000 });
 
-  // First volley is scheduled 10s after round start.
+  const knownTypes = ['vLeftQuarter','vLeftThird','vHalf','vRightThird','vRightQuarter','hTopThird','hHalf','hBottomThird','leadingDiagonal','backwardsDiagonal'];
+
+  // First volley is scheduled one cycle after round start.
   const schedule = await page.evaluate(() => ({
     roundStart: Game.roundStartedTime,
     nextFire: Lasers.nextFire,
     cycle: Lasers.cycle,
-    patternName: Lasers.patternName
+    activeTypes: Lasers.activeTypes
   }));
-  check('laser mode schedules first volley 10s after round start',
+  check('laser mode schedules first volley one cycle after round start',
     Math.abs(schedule.nextFire - schedule.roundStart - schedule.cycle) < 50);
   check('laser mode selects a valid attack pattern',
-    ['threeVertical', 'twoVertical', 'oneVertical', 'twoHorizontal', 'oneHorizontal', 'bothDiagonals'].includes(schedule.patternName));
+    schedule.activeTypes.length > 0 && schedule.activeTypes.every(t => knownTypes.includes(t)));
 
   // Fix the pattern for the deterministic tests below.
-  await page.evaluate(() => { Lasers.setPattern('threeVertical'); });
+  await page.evaluate(() => { Lasers.setTypes(['vLeftQuarter', 'vHalf', 'vRightQuarter']); });
 
-  // Place player 0 directly under the top-left laser (relative coords) and player 1 somewhere safe.
+  // Place player 0 directly under the left-quarter vertical laser and player 1 somewhere safe.
   await page.evaluate(() => {
     Game.players[0].x = -250;
     Game.players[0].y = 0;
@@ -91,10 +93,10 @@ const server = http.createServer((req, res) => {
 
   // Trigger a warning: it should be visible but not lethal yet.
   await page.evaluate(() => {
-    Lasers.setPattern('threeVertical');
+    Lasers.setTypes(['vLeftQuarter']);
     var now = Date.now();
     Lasers.nextFire = now + 100;
-    Lasers.nextWarning = now - 2900;
+    Lasers.nextWarning = now - 1900;
     Lasers.update();
   });
   const warningState = await page.evaluate(() => ({
@@ -107,7 +109,7 @@ const server = http.createServer((req, res) => {
   // Trigger active fire: player 0 should die, player 1 should survive.
   // Also draw a fake wall pixel in the beam path and one outside it.
   await page.evaluate(() => {
-    Lasers.setPattern('threeVertical');
+    Lasers.setTypes(['vLeftQuarter']);
     Game.players[0].alive = true;
     Game.players[0].x = -250;
     Game.players[0].y = 0;
@@ -133,7 +135,7 @@ const server = http.createServer((req, res) => {
 
   // Shield protects a player standing in the beam.
   await page.evaluate(() => {
-    Lasers.setPattern('threeVertical');
+    Lasers.setTypes(['vLeftQuarter']);
     Game.players[0].alive = true;
     Game.players[0].x = -250;
     Game.players[0].y = 0;
@@ -156,7 +158,7 @@ const server = http.createServer((req, res) => {
 
   // Ghost protects a player standing in the beam.
   await page.evaluate(() => {
-    Lasers.setPattern('threeVertical');
+    Lasers.setTypes(['vLeftQuarter']);
     Game.players[0].alive = true;
     Game.players[0].x = -250;
     Game.players[0].y = 0;
@@ -181,10 +183,10 @@ const server = http.createServer((req, res) => {
   await page.evaluate(() => {
     Game.virtualPixels.data[(360 * cwidth + 500) * 4 + 3] = 255;
     Game.virtualPixels.data[(100 * cwidth + 100) * 4 + 3] = 255;
-    Lasers.setPattern('bothDiagonals');
+    Lasers.setTypes(['leadingDiagonal', 'backwardsDiagonal']);
     var now = Date.now();
     Lasers.nextFire = now - 100;
-    Lasers.nextWarning = now - 3100;
+    Lasers.nextWarning = now - 2100;
     Lasers.update();
   });
   const diagState = await page.evaluate(() => ({

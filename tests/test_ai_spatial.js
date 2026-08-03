@@ -94,7 +94,7 @@ const server = http.createServer((req, res) => {
     var p1 = Game.players[1];
     p0.x = 30; p0.y = 0; p0.angle = 0; p0.alive = true; p0.aiState = {}; p0.oilyDistance = 0;
     p1.x = 400; p1.y = 300; p1.alive = true; p1.frozen = true;
-    Lasers.setPattern('oneVertical');
+    Lasers.setTypes(['vHalf']);
     Lasers.state = 'warning';
     for (var i = 0; i < 10; i++) AI.update(p0);
     return { angle: p0.angle };
@@ -106,7 +106,7 @@ const server = http.createServer((req, res) => {
   const laserFiring = await page.evaluate(() => {
     var p0 = Game.players[0];
     p0.x = 10; p0.y = 0; p0.angle = 0; p0.alive = true; p0.aiState = {}; p0.oilyDistance = 0;
-    Lasers.setPattern('oneVertical');
+    Lasers.setTypes(['vHalf']);
     Lasers.state = 'firing';
     for (var i = 0; i < 10; i++) AI.update(p0);
     return { angle: p0.angle };
