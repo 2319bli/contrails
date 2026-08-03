@@ -86,6 +86,36 @@ const server = http.createServer((req, res) => {
   console.log('mineAvoid angle:', mineAvoid.angle);
   check('AI steers away from armed mine', mineAvoid.angle < -10);
 
+  // --- AI avoids a vertical laser beam during warning -------------------------
+  const laserWarning = await page.evaluate(() => {
+    Settings.mode = 'laser';
+    Game.objects = [];
+    var p0 = Game.players[0];
+    var p1 = Game.players[1];
+    p0.x = 30; p0.y = 0; p0.angle = 0; p0.alive = true; p0.aiState = {}; p0.oilyDistance = 0;
+    p1.x = 400; p1.y = 300; p1.alive = true; p1.frozen = true;
+    Lasers.setPattern('oneVertical');
+    Lasers.state = 'warning';
+    for (var i = 0; i < 10; i++) AI.update(p0);
+    return { angle: p0.angle };
+  });
+  console.log('laserWarning angle:', laserWarning.angle);
+  check('AI avoids laser beam during warning', Math.abs(laserWarning.angle) > 10);
+
+  // --- AI avoids a vertical laser beam during firing --------------------------
+  const laserFiring = await page.evaluate(() => {
+    var p0 = Game.players[0];
+    p0.x = 10; p0.y = 0; p0.angle = 0; p0.alive = true; p0.aiState = {}; p0.oilyDistance = 0;
+    Lasers.setPattern('oneVertical');
+    Lasers.state = 'firing';
+    for (var i = 0; i < 10; i++) AI.update(p0);
+    return { angle: p0.angle };
+  });
+  console.log('laserFiring angle:', laserFiring.angle);
+  check('AI avoids laser beam during firing', Math.abs(laserFiring.angle) > 10);
+
+  await page.evaluate(() => { Settings.mode = 'classic'; });
+
   // --- AI uses bomb defensively against a close pursuer -----------------------
   const bombDefensive = await page.evaluate(() => {
     Game.objects = [];

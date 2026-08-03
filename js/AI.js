@@ -46,6 +46,36 @@ AI = new (function() {
         return Game.teamMode && typeof a.team !== "undefined" && typeof b.team !== "undefined" && a.team === b.team;
     }
 
+    function dist2(v, w) {
+        var dx = v.x - w.x, dy = v.y - w.y;
+        return dx * dx + dy * dy;
+    }
+
+    function distToSegmentSquared(p, v, w) {
+        var l2 = dist2(v, w);
+        if (l2 === 0) return dist2(p, v);
+        var t = ((p.x - v.x) * (w.x - v.x) + (p.y - v.y) * (w.y - v.y)) / l2;
+        if (t < 0) return dist2(p, v);
+        if (t > 1) return dist2(p, w);
+        return dist2(p, { x: v.x + t * (w.x - v.x), y: v.y + t * (w.y - v.y) });
+    }
+
+    // True when the player is actually inside a firing beam (used to trigger shield/ghost).
+    function laserHitAt(player, x, y) {
+        if (Settings.mode !== 'laser') return false;
+        if (typeof Lasers === 'undefined' || Lasers.state !== 'firing') return false;
+        if (player.ghost) return false;
+        if (player.shield && player.powerup && player.powerup.inUse) return false;
+
+        var radius = Lasers.thickness / 2 + playerThickness(player) / 2 + 2;
+        var r2 = radius * radius;
+        for (var i = 0; i < Lasers.beams.length; i++) {
+            var b = Lasers.beams[i];
+            if (distToSegmentSquared({ x: x, y: y }, b.start, b.end) <= r2) return true;
+        }
+        return false;
+    }
+
     // In team mode, returns true if a teammate is within the given arc and range.
     function teammateInArc(player, angle, arcWidth, range) {
         if (!Game.teamMode || typeof player.team === "undefined") return false;
@@ -117,6 +147,7 @@ AI = new (function() {
             var r = myR + (p.thickness || Worm.thickness) / 2;
             if (dx * dx + dy * dy < r * r) return true;
         }
+
         return false;
     }
 
@@ -272,6 +303,33 @@ AI = new (function() {
             }
         }
 
+        // Active laser beams are treated like an incoming threat so the AI dodges
+        // perpendicular to the nearest beam when inside the danger zone.
+        if (Settings.mode === 'laser' && typeof Lasers !== 'undefined' && Lasers.state !== 'idle') {
+            var margin = Lasers.state === 'firing' ? 6 : 40;
+            var radius = Lasers.thickness / 2 + playerThickness(player) / 2 + margin;
+            var r2 = radius * radius;
+            for (var i = 0; i < Lasers.beams.length; i++) {
+                var b = Lasers.beams[i];
+                var d2 = distToSegmentSquared(player, b.start, b.end);
+                if (d2 >= r2) continue;
+                var d = Math.sqrt(d2);
+                var l2 = dist2(b.start, b.end);
+                var t = l2 === 0 ? 0 : Math.max(0, Math.min(1,
+                    ((player.x - b.start.x) * (b.end.x - b.start.x) +
+                     (player.y - b.start.y) * (b.end.y - b.start.y)) / l2));
+                var cx = b.start.x + t * (b.end.x - b.start.x);
+                var cy = b.start.y + t * (b.end.y - b.start.y);
+                var awayX = player.x - cx;
+                var awayY = player.y - cy;
+                if (Math.abs(awayX) < 0.1 && Math.abs(awayY) < 0.1) {
+                    awayX = 1; awayY = 0;
+                }
+                var angle = Math.atan2(awayX, awayY) / DEG;
+                consider(angle, radius - d, Lasers.state === 'firing' ? 0 : 2);
+            }
+        }
+
         return best;
     };
 
@@ -326,6 +384,38 @@ AI = new (function() {
         return penalty;
     };
 
+    // Penalise directions that lead toward an active laser beam. The warning phase
+    // uses a large margin so the AI clears the beam path before the fire starts.
+    this.laserThreatPenalty = function(player, dir) {
+        if (Settings.mode !== 'laser') return 0;
+        if (typeof Lasers === 'undefined' || Lasers.state === 'idle') return 0;
+        if (player.ghost) return 0;
+        if (player.shield && player.powerup && player.powerup.inUse) return 0;
+
+        var margin = Lasers.state === 'firing' ? 6 : 40;
+        var radius = Lasers.thickness / 2 + playerThickness(player) / 2 + margin;
+        var r2 = radius * radius;
+        var penalty = 0;
+
+        for (var i = 0; i < Lasers.beams.length; i++) {
+            var b = Lasers.beams[i];
+            var d2 = distToSegmentSquared(player, b.start, b.end);
+            if (d2 >= r2) continue;
+            var d = Math.sqrt(d2);
+            var l2 = dist2(b.start, b.end);
+            var t = l2 === 0 ? 0 : Math.max(0, Math.min(1,
+                ((player.x - b.start.x) * (b.end.x - b.start.x) +
+                 (player.y - b.start.y) * (b.end.y - b.start.y)) / l2));
+            var cx = b.start.x + t * (b.end.x - b.start.x);
+            var cy = b.start.y + t * (b.end.y - b.start.y);
+            var angleTo = Math.atan2(cx - player.x, cy - player.y) / DEG;
+            var diff = Math.abs(angleDiff(angleTo, dir));
+            if (diff > 90) continue;
+            penalty += (radius - d) * (1 - diff / 90) * 4;
+        }
+        return penalty;
+    };
+
     // Aggression: bias toward open directions that lead to the nearest opponent.
     this.opponentAttraction = function(player, dir) {
         var nearest = self.nearestOpponent(player);
@@ -356,6 +446,7 @@ AI = new (function() {
                       - Math.max(0, 140 - minSide) * 0.6 // penalise tight gaps
                       + self.pickupBonus(player, dir)
                       - self.threatPenalty(player, dir)
+                      - self.laserThreatPenalty(player, dir)
                       + self.opponentAttraction(player, dir)
                       - Math.abs(off) * 0.12;
             samples.push({ offset: off, angle: dir, dist: dist, score: score });
