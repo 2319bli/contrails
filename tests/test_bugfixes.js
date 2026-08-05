@@ -303,11 +303,12 @@ const server = http.createServer((req, res) => {
       img.onload = function() {
         GameMap._drawBackgroundMap(img);
         var bg = Game.ctx_bg.getImageData(0, 0, cwidth, cheight).data;
-        function get(x, y) {
+        var under = Game.ctx_under.getImageData(0, 0, cwidth, cheight).data;
+        function get(data, x, y) {
           var i = (y * cwidth + x) * 4;
-          return { r: bg[i], g: bg[i + 1], b: bg[i + 2], a: bg[i + 3] };
+          return { r: data[i], g: data[i + 1], b: data[i + 2], a: data[i + 3] };
         }
-        resolve({ empty: get(200, 360), wall: get(500, 360) });
+        resolve({ empty: get(under, 200, 360), wall: get(bg, 500, 360) });
       };
       img.src = 'maps/1.png';
     });

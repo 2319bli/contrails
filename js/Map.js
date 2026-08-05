@@ -28,6 +28,8 @@ GameMap = new (function() {
 
         if (mapNum == 0) {
             Game.ctx.clearRect(0, 0, cwidth, cheight);
+            Game.ctx_bg.clearRect(0, 0, cwidth, cheight);
+            Game.ctx_under.clearRect(0, 0, cwidth, cheight);
             self._clearBackgroundMap();
             Game.virtualPixels = Game.ctx_fg.createImageData(cwidth, cheight);
 
@@ -39,6 +41,7 @@ GameMap = new (function() {
             img.onload = function() {
                 // Draw the visible map on the background layer (display only).
                 Game.ctx.clearRect(0, 0, cwidth, cheight);
+                Game.ctx_under.clearRect(0, 0, cwidth, cheight);
                 self._drawBackgroundMap(img);
 
                 // Use the embedded collision mask so wall collision works even
@@ -65,6 +68,7 @@ GameMap = new (function() {
             img.onerror = function() {
                 Game.ctx.clearRect(0, 0, cwidth, cheight);
                 Game.ctx_bg.clearRect(0, 0, cwidth, cheight);
+                Game.ctx_under.clearRect(0, 0, cwidth, cheight);
                 Game.virtualPixels = Game.ctx_fg.createImageData(cwidth, cheight);
                 self.generateSpawnPoints();
                 callback();
@@ -82,6 +86,7 @@ GameMap = new (function() {
             var img = new Image();
             img.onload = function() {
                 Game.ctx.clearRect(0, 0, cwidth, cheight);
+                Game.ctx_under.clearRect(0, 0, cwidth, cheight);
                 self._drawBackgroundMap(img);
 
                 // Build the collision mask from the same image (same origin, so safe).
@@ -115,6 +120,8 @@ GameMap = new (function() {
 
     this.fallbackBlankMap = function(callback) {
         Game.ctx.clearRect(0, 0, cwidth, cheight);
+        Game.ctx_bg.clearRect(0, 0, cwidth, cheight);
+        Game.ctx_under.clearRect(0, 0, cwidth, cheight);
         self._clearBackgroundMap();
         Game.virtualPixels = Game.ctx_fg.createImageData(cwidth, cheight);
         self.generateSpawnPoints();
@@ -123,19 +130,21 @@ GameMap = new (function() {
 
     this._clearBackgroundMap = function() {
         Game.ctx_bg.clearRect(0, 0, cwidth, cheight);
+        Game.ctx_under.clearRect(0, 0, cwidth, cheight);
         if (typeof Settings != "undefined" && Settings.darkMode) {
-            Game.ctx_bg.fillStyle = '#1e222b';
-            Game.ctx_bg.fillRect(0, 0, cwidth, cheight);
+            Game.ctx_under.fillStyle = '#1e222b';
+            Game.ctx_under.fillRect(0, 0, cwidth, cheight);
         }
     };
 
     this._drawBackgroundMap = function(img) {
         Game.ctx_bg.clearRect(0, 0, cwidth, cheight);
+        Game.ctx_under.clearRect(0, 0, cwidth, cheight);
         if (typeof Settings != "undefined" && Settings.darkMode) {
-            // Dark arena: draw the original map walls over a dark background so they
-            // stay as sharp and colourful as they are in light mode.
-            Game.ctx_bg.fillStyle = '#1e222b';
-            Game.ctx_bg.fillRect(0, 0, cwidth, cheight);
+            // Dark arena: put the background colour on the under-layer and draw the
+            // original walls on top so oil spills can live between the two.
+            Game.ctx_under.fillStyle = '#1e222b';
+            Game.ctx_under.fillRect(0, 0, cwidth, cheight);
         }
         Game.ctx_bg.drawImage(img, 0, 0);
     };

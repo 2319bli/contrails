@@ -219,6 +219,7 @@ Game = new (function() {
 
     this.init = function() {
         this.ctx = $("#canvas_main")[0].getContext('2d');
+        this.ctx_under = $("#canvas_under")[0].getContext('2d');
         this.ctx_bg = $("#canvas_bg")[0].getContext('2d');
         this.ctx_fg = $("#canvas_fg")[0].getContext('2d');
         this.dbg = $("#dbg")[0];
@@ -295,6 +296,7 @@ Game = new (function() {
         if (typeof Lasers != "undefined") Lasers.reset(this.roundStartedTime);
 
         this.ctx.clearRect (0, 0, cwidth, cheight);
+        this.ctx_under.clearRect (0, 0, cwidth, cheight);
         this.ctx_bg.clearRect (0, 0, cwidth, cheight);
 
         this.players.length = this.numPlayers; // kvoli pu_split
