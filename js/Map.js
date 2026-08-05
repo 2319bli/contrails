@@ -132,48 +132,12 @@ GameMap = new (function() {
     this._drawBackgroundMap = function(img) {
         Game.ctx_bg.clearRect(0, 0, cwidth, cheight);
         if (typeof Settings != "undefined" && Settings.darkMode) {
-            // Dark arena: dark background with walls that keep their original
-            // colour but are lightened if they would otherwise disappear.
+            // Dark arena: draw the original map walls over a dark background so they
+            // stay as sharp and colourful as they are in light mode.
             Game.ctx_bg.fillStyle = '#1e222b';
             Game.ctx_bg.fillRect(0, 0, cwidth, cheight);
-
-            var off = document.createElement('canvas');
-            off.width = cwidth;
-            off.height = cheight;
-            var offCtx = off.getContext('2d');
-            offCtx.drawImage(img, 0, 0);
-            var src = offCtx.getImageData(0, 0, cwidth, cheight);
-            var data = src.data;
-            var minL = 0.22, maxL = 0.45;
-            for (var i = 0; i < data.length; i += 4) {
-                if (data[i + 3] > 0) {
-                    var r = data[i] / 255;
-                    var g = data[i + 1] / 255;
-                    var b = data[i + 2] / 255;
-                    var fR = r <= 0.03928 ? r / 12.92 : Math.pow((r + 0.055) / 1.055, 2.4);
-                    var fG = g <= 0.03928 ? g / 12.92 : Math.pow((g + 0.055) / 1.055, 2.4);
-                    var fB = b <= 0.03928 ? b / 12.92 : Math.pow((b + 0.055) / 1.055, 2.4);
-                    var L = 0.2126 * fR + 0.7152 * fG + 0.0722 * fB;
-                    if (L < minL) {
-                        var t = (minL - L) / (1 - L);
-                        data[i] = Math.min(255, Math.round(data[i] + (255 - data[i]) * t));
-                        data[i + 1] = Math.min(255, Math.round(data[i + 1] + (255 - data[i + 1]) * t));
-                        data[i + 2] = Math.min(255, Math.round(data[i + 2] + (255 - data[i + 2]) * t));
-                    } else if (L > maxL) {
-                        var t = 1 - maxL / L;
-                        data[i] = Math.round(data[i] * (1 - t));
-                        data[i + 1] = Math.round(data[i + 1] * (1 - t));
-                        data[i + 2] = Math.round(data[i + 2] * (1 - t));
-                    }
-                    data[i + 3] = 255;
-                } else {
-                    data[i + 3] = 0;
-                }
-            }
-            Game.ctx_bg.putImageData(src, 0, 0);
-        } else {
-            Game.ctx_bg.drawImage(img, 0, 0);
         }
+        Game.ctx_bg.drawImage(img, 0, 0);
     };
 
 

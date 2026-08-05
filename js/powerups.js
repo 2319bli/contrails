@@ -562,9 +562,12 @@ PowerupMini.prototype.use = function() {
 
     // The worm's own fat head/trail collision pixels surround the current
     // position and the shrunken sensors would immediately touch them (killing
-    // the worm, especially right after spawning). Give the worm a short
-    // sensor grace until it has travelled clear of its old fat pixels.
-    this.player.ignoreSensorDistance = 8;
+    // the worm, especially right after spawning). Carve a small hole in the
+    // collision mask around the current and previous head positions so the
+    // shrunken worm can move clear, without turning off collision sensors.
+    var r = Math.ceil(Worm.thickness / 2 + 2);
+    Game.clearCollisionCircle(cwidth / 2 + this.player.x, cheight / 2 - this.player.y, r);
+    Game.clearCollisionCircle(cwidth / 2 + this.player.prevx, cheight / 2 - this.player.prevy, r);
 };
 
 PowerupMini.prototype.stopUsing = function() {

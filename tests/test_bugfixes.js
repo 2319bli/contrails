@@ -90,6 +90,20 @@ const server = http.createServer((req, res) => {
   check('mini at spawn: still mini', miniState.mini === true && miniState.thickness === 4.5);
   check('mini at spawn: game actually simulated', miniState.moved > 4);
 
+  // --- Bug 1b: mini must not ignore all collisions ---------------------------
+  await startWith(Object.assign({}, base, { startingPowerup: 'mini' }));
+  const miniGrace = await page.evaluate(() => {
+    var p = Game.players[0];
+    p.powerup.use();
+    return {
+      ignoreSensorDistance: p.ignoreSensorDistance,
+      ignoreFront: p.ignoreFrontSensorCounter,
+      ignoreSide: p.ignoreSideSensorsCounter
+    };
+  });
+  check('mini use does not disable all collision sensors',
+    !miniGrace.ignoreSensorDistance && !miniGrace.ignoreFront && !miniGrace.ignoreSide);
+
   // --- Bug 2: spawns must be clear of walls (map 5 grey bar; also covers the
   // tweaked ring/plus/saltire maps 8-10) --------------------------------------
   for (const mapNum of [5, 8, 9, 10]) {

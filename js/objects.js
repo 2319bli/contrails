@@ -66,18 +66,16 @@ extend (Puddle, GameObject);
 Puddle.recoveryDistance = 50; // min 1
 
 Puddle.prototype.draw = function() {
-    if (this.drawnOnce) return;
-
+    // Draw on the foreground layer so explosions/bullets don't permanently
+    // erase oil spills from the background canvas.
     var img = Resources.images['img/puddle2.png'];
-    Game.ctx_bg.save();
-    Game.ctx_bg.translate( cwidth / 2 , cheight / 2 );
-    Game.ctx_bg.translate( this.x , -this.y );
+    Game.ctx_fg.save();
+    Game.ctx_fg.translate( cwidth / 2 , cheight / 2 );
+    Game.ctx_fg.translate( this.x , -this.y );
 
-    Game.ctx_bg.scale( 0.55, 0.55 );
-    Game.ctx_bg.drawImage(img, - img.width / 2, - img.height / 2);
-    Game.ctx_bg.restore();
-
-    this.drawnOnce = true;
+    Game.ctx_fg.scale( 0.55, 0.55 );
+    Game.ctx_fg.drawImage(img, - img.width / 2, - img.height / 2);
+    Game.ctx_fg.restore();
 }
 
 

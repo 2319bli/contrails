@@ -38,14 +38,11 @@ Worm.prototype.spawn = function(x, y, angle, powerup) {
     this.oilyDistance = 0; // used by pu_oil / oil puddles - the distance it takes to get un-oiled
     this.wrap = false; // used by pu_wrap
     this.frozen = false; // used by pu_psychic
-    this.ignoreSideSensorsCounter = 0; // used by pu_spikes
-    this.ignoreFrontSensorCounter = 0; // used by pu_spikes
+    this.ignoreFrontSensorCounter = 0; // used by pu_spikes / pu_mini
+    this.ignoreSideSensorsCounter = 0; // used by pu_spikes / pu_mini
     this.ignoreCloneCollisionCounter = 0; // used by pu_split
-    this.ignoreSensorDistance = 0; // used by pu_mini - pixels to travel with collision sensors off
     this.thickness = Worm.thickness; // reset each spawn; mini can change it
 
-    this.spawnx = x;
-    this.spawny = y;
     this.prevx = x;
     this.prevy = y;
     this.drawHead(true);
@@ -194,16 +191,6 @@ Worm.prototype.draw = function() {
         Game.ctx.arc(x, y, this.thickness / 2, 0, Math.PI * 2, false);
         Game.ctx.fillStyle = strokeColor;
         Game.ctx.fill();
-
-        // Round cap at the tail (spawn point).
-        if (typeof this.spawnx !== "undefined") {
-            var sx = cwidth / 2 + this.spawnx;
-            var sy = cheight / 2 - this.spawny;
-            Game.ctx.beginPath();
-            Game.ctx.arc(sx, sy, this.thickness / 2, 0, Math.PI * 2, false);
-            Game.ctx.fillStyle = strokeColor;
-            Game.ctx.fill();
-        }
 
         if (!this.ghost) {
             Game.writeTrail(this, px, py, x, y, this.thickness);
@@ -387,13 +374,6 @@ Worm.prototype._detectCollision = function() {
 
     if (this.ghost) return false;
     if (this.digging) return false;
-
-    // sensor grace (pu_mini shrinking onto its own fat trail): ignore all
-    // collision pixels until the worm has travelled away from them
-    if (this.ignoreSensorDistance > 0) {
-        this.ignoreSensorDistance -= Math.sqrt(Math.pow(this.x - this.prevx, 2) + Math.pow(this.y - this.prevy, 2));
-        return false;
-    }
 
     var collisionPixels = Game.getCollisionPixels(this.team).data;
 

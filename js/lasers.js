@@ -229,11 +229,12 @@ Lasers = new (function() {
             ctx.lineTo(a1.x, a1.y);
 
             if (warning) {
-                ctx.globalAlpha = 0.35;
+                ctx.globalAlpha = 0.55;
                 ctx.strokeStyle = '#ff4d4d';
-                ctx.lineWidth = 4;
+                ctx.lineWidth = 5;
                 ctx.setLineDash([10, 10]);
-                ctx.shadowBlur = 0;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
             } else {
                 ctx.globalAlpha = 0.9;
                 ctx.strokeStyle = '#ff0000';
