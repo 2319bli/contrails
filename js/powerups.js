@@ -109,7 +109,7 @@ extend (PowerupOil, Powerup);
 PowerupOil.prototype.use = function () {
     if (this.energy <= 0) return;
 
-    this.energy -= 26;
+    this.energy -= 17; // 6 uses per pickup
     this.needsHUDUpdate = true;
 
     Game.addObject(new OilDrop(this.player.x, this.player.y, this.player.number, this.player.angle));
@@ -206,7 +206,7 @@ PowerupWrap.prototype.detach = function() { this.player.wrap = false; }
 PowerupPsychic = function (player) {
     Powerup.call(this, player);
     this.type = "psychic";
-    this.depletionRate = 150;
+    this.depletionRate = 136; // ~10% longer duration
 
     return this;
 }
@@ -251,12 +251,12 @@ extend (PowerupSpikes, Powerup);
 PowerupSpikes.prototype.use = function () {
     if (this.energy <= 0) return;
 
-    this.energy -= 34;
+    this.energy -= 20; // 5 uses per pickup
     this.needsHUDUpdate = true;
 
     var x = cwidth/2 + this.player.x, y = cheight/2 - this.player.y;
     var angle = this.player.angle - 135;
-    var len = 40;
+    var len = 44; // +10% reach
 
     var t = this.player.thickness || Worm.thickness;
     Game.ctx.strokeStyle = this.player.color;
@@ -275,13 +275,13 @@ PowerupSpikes.prototype.use = function () {
             if (Game.teamMode && Game.teamPixels) {
                 for (var tt = 0; tt < Game.teamPixels.length; tt++) {
                     drawLineThickness(Game.teamPixels[tt].data, Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2), thick, 255);
-                    drawCircle(Game.teamPixels[tt].data, Math.round(x1), Math.round(y1), 4, 255);
-                    drawCircle(Game.teamPixels[tt].data, Math.round(x2), Math.round(y2), 4, 255);
+                    drawCircle(Game.teamPixels[tt].data, Math.round(x1), Math.round(y1), 4.5, 255);
+                    drawCircle(Game.teamPixels[tt].data, Math.round(x2), Math.round(y2), 4.5, 255);
                 }
             } else if (Game.virtualPixels) {
                 drawLineThickness(Game.virtualPixels.data, Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2), thick, 255);
-                drawCircle(Game.virtualPixels.data, Math.round(x1), Math.round(y1), 4, 255);
-                drawCircle(Game.virtualPixels.data, Math.round(x2), Math.round(y2), 4, 255);
+                drawCircle(Game.virtualPixels.data, Math.round(x1), Math.round(y1), 4.5, 255);
+                drawCircle(Game.virtualPixels.data, Math.round(x2), Math.round(y2), 4.5, 255);
             }
         }
         writeSpikeCollision(x - vx, y + vy, x + vx, y - vy, t - 1);
@@ -375,7 +375,7 @@ PowerupSplit.prototype.step = function() {}
 PowerupBullettime = function (player) {
     Powerup.call(this, player);
     this.type = "bullettime";
-    this.depletionRate = 50;
+    this.depletionRate = 33; // 50% longer duration
 
     return this;
 }
@@ -400,7 +400,7 @@ PowerupBullettime.prototype.stopUsing = function () {
 PowerupDig = function (player) {
     Powerup.call(this, player);
     this.type = "dig";
-    this.depletionRate = 30;
+    this.depletionRate = 33; // ~10% shorter duration
 
     return this;
 }

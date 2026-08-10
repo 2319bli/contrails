@@ -55,7 +55,7 @@ PowerupPickup.prototype.draw = function() {
 Puddle = function(x, y, owner) {
     GameObject.call(this, x, y, owner);
     this.type = "Puddle";
-    this.diameter = 90;
+    this.diameter = 95; // +5% area
     this.team = (Game.players[owner] && typeof Game.players[owner].team !== "undefined") ? Game.players[owner].team : -1;
 
     return this;
