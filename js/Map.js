@@ -131,22 +131,21 @@ GameMap = new (function() {
     this._clearBackgroundMap = function() {
         Game.ctx_bg.clearRect(0, 0, cwidth, cheight);
         Game.ctx_under.clearRect(0, 0, cwidth, cheight);
-        if (typeof Settings != "undefined" && Settings.darkMode) {
-            Game.ctx_under.fillStyle = '#1e222b';
-            Game.ctx_under.fillRect(0, 0, cwidth, cheight);
-        }
     };
 
     this._drawBackgroundMap = function(img) {
         Game.ctx_bg.clearRect(0, 0, cwidth, cheight);
         Game.ctx_under.clearRect(0, 0, cwidth, cheight);
+
         if (typeof Settings != "undefined" && Settings.darkMode) {
-            // Dark arena: put the background colour on the under-layer and draw the
-            // original walls on top so oil spills can live between the two.
-            Game.ctx_under.fillStyle = '#1e222b';
-            Game.ctx_under.fillRect(0, 0, cwidth, cheight);
+            Game.ctx_bg.save();
+            Game.ctx_bg.shadowBlur = 10;
+            Game.ctx_bg.shadowColor = 'rgba(255, 255, 255, 0.25)';
         }
         Game.ctx_bg.drawImage(img, 0, 0);
+        if (typeof Settings != "undefined" && Settings.darkMode) {
+            Game.ctx_bg.restore();
+        }
     };
 
 

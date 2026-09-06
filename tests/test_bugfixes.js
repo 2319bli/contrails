@@ -308,14 +308,17 @@ const server = http.createServer((req, res) => {
           var i = (y * cwidth + x) * 4;
           return { r: data[i], g: data[i + 1], b: data[i + 2], a: data[i + 3] };
         }
-        resolve({ empty: get(under, 200, 360), wall: get(bg, 500, 360) });
+        var containerBg = window.getComputedStyle(document.querySelector('.game .container')).backgroundImage;
+        resolve({ empty: get(under, 200, 360), wall: get(bg, 500, 360), containerBg: containerBg });
       };
       img.src = 'maps/1.png';
     });
   });
   console.log('gamePixels:', gamePixels);
-  check('dark mode gameplay: arena background is dark',
-    gamePixels.empty.r < 40 && gamePixels.empty.g < 45 && gamePixels.empty.b < 55);
+  check('dark mode gameplay: under-canvas is transparent so the background pattern shows',
+    gamePixels.empty.a === 0);
+  check('dark mode gameplay: container has a textured background',
+    gamePixels.containerBg.indexOf('url(') !== -1);
   check('dark mode gameplay: walls keep their colour and stay visible',
     gamePixels.wall.r > 150 &&
     gamePixels.wall.g < 110 &&

@@ -275,6 +275,8 @@ Game = new (function() {
 
         $("body").removeClass("menuActive");
 
+        Music.play();
+
         self.onResize();
         
         this.startRound();
@@ -395,6 +397,7 @@ Game = new (function() {
     this.pauseGame = function() {
         if (self.state != "started") return;
         self.state = "paused";
+        Music.pause();
         GUI.showPausePopup();
     }
 
@@ -404,12 +407,14 @@ Game = new (function() {
         if (self.state != "paused") return;
         GUI.closePausePopup();
         self.state = "started";
+        Music.resume();
     }
 
 
 
     this.quitGame = function() {
         self.state = "menu";
+        Music.stop();
         $("body").addClass("menuActive").removeClass('teamMode');
         GUI.closeEndRoundPopup();
         GUI.closeResultsScreen();

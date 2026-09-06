@@ -7,16 +7,11 @@ GUI = new (function() {
 
         for (var i = 0; i < 8; i++) {
             $('.player.p'+i)
-                .css('background', Worm.colors[i])
-                .html('\
-                <img src="img/pu_bomb.png" class="powerup">\
-                <div class="content">\
-                    <div class="name">Player '+(i+1)+'</div>\
-                    <div class="score">0</div>\
-                </div>');
+                .css('backgroundColor', Worm.colors[i])
+                .html('<img src="img/pu_bomb.png" class="powerup"><div class="content"><div class="name">Player '+(i+1)+'</div><div class="score">0</div></div>');
                 //<div class="energy"><i></i></div>\
 
-            $('.panel.p'+i);//.css('background', Worm.colors[i]);
+            $('.panel.p'+i).css('backgroundColor', Worm.colors[i]);
         }
 
         $(".sidebar .exit").click(function() {

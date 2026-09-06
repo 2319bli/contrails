@@ -45,7 +45,9 @@ Worm.prototype.spawn = function(x, y, angle, powerup) {
 
     this.prevx = x;
     this.prevy = y;
-    this.drawHead(true);
+
+    // Write the spawn-head collision pixels without drawing a visible dot.
+    Game.writeHead(this, cwidth / 2 + this.x, cheight / 2 - this.y, true);
 }
 
 
@@ -178,6 +180,13 @@ Worm.prototype.draw = function() {
             //Game.ctx.globalCompositeOperation = "destination-over";
         }
 
+        var darkMode = typeof Settings != "undefined" && Settings.darkMode;
+        if (darkMode) {
+            Game.ctx.save();
+            Game.ctx.shadowBlur = 2;
+            Game.ctx.shadowColor = strokeColor;
+        }
+
         Game.ctx.beginPath();
         Game.ctx.moveTo (px, py);
         Game.ctx.lineTo (x, y);
@@ -192,6 +201,8 @@ Worm.prototype.draw = function() {
         Game.ctx.fillStyle = strokeColor;
         Game.ctx.fill();
 
+        if (darkMode) Game.ctx.restore();
+
         if (!this.ghost) {
             Game.writeTrail(this, px, py, x, y, this.thickness);
         }
@@ -203,6 +214,10 @@ Worm.prototype.draw = function() {
     // so you can tell teammates apart at a glance (does not leave a trail).
     if (Game.teamMode && typeof this.team !== "undefined" && TeamColors[this.team]) {
         Game.ctx_fg.save();
+        if (typeof Settings != "undefined" && Settings.darkMode) {
+            Game.ctx_fg.shadowBlur = 2;
+            Game.ctx_fg.shadowColor = TeamColors[this.team].hex;
+        }
         Game.ctx_fg.beginPath();
         Game.ctx_fg.arc(x, y, this.thickness / 2 + 5, 0, Math.PI * 2, false);
         Game.ctx_fg.strokeStyle = TeamColors[this.team].hex;
