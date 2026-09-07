@@ -212,6 +212,7 @@ Explosion = function(x, y, owner) {
     this.diameter = 0;
     this.created = +new Date();
     this.team = (Game.players[owner] && typeof Game.players[owner].team !== "undefined") ? Game.players[owner].team : -1;
+    if (typeof Sounds != "undefined") Sounds.play('bomb');
 
     return this;
 };

@@ -325,6 +325,7 @@ PowerupShot.prototype.use = function () {
     var x = this.player.x + Math.sin (this.player.angle * 0.017453) * 7;
     var y = this.player.y + Math.cos (this.player.angle * 0.017453) * 7;
     Game.addObject(new Bullet(x, y, this.player.number, this.player.angle));
+    if (typeof Sounds != "undefined") Sounds.play('bullet');
 }
 
 PowerupShot.prototype.stopUsing = function () {}
@@ -412,6 +413,7 @@ PowerupDig.prototype.use = function () {
     if (this.energy <= 0) return;
 
     this.player.digging = true;
+    if (typeof Sounds != "undefined") Sounds.play('dig');
 }
 
 PowerupDig.prototype.stopUsing = function () {

@@ -235,6 +235,8 @@ Game = new (function() {
 
         GUI.enableTouchInterface(Settings.touch);
 
+        Music.setMode('menu');
+
         //self.startGame();
     }
 
@@ -275,7 +277,7 @@ Game = new (function() {
 
         $("body").removeClass("menuActive");
 
-        Music.play();
+        Music.setMode('game');
 
         self.onResize();
         
@@ -414,7 +416,7 @@ Game = new (function() {
 
     this.quitGame = function() {
         self.state = "menu";
-        Music.stop();
+        Music.setMode('menu');
         $("body").addClass("menuActive").removeClass('teamMode');
         GUI.closeEndRoundPopup();
         GUI.closeResultsScreen();
@@ -614,6 +616,7 @@ Game = new (function() {
 
             if (roundOver) {
                 self.state = "roundEnd";
+                Sounds.play('endOfRound');
                 GUI.showEndRoundPopup();
             }
         }

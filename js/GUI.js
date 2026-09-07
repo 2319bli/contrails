@@ -147,6 +147,7 @@ GUI = new (function() {
             Settings[$(this).data("option")] = $(this).hasClass("active");
             Settings.save();
             if ($(this).data("option") === "darkMode") Settings.applyTheme();
+            if ($(this).data("option") === "sound") Music.applySettings();
             return false;
         });
 

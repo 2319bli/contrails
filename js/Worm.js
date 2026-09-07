@@ -511,5 +511,8 @@ Worm.prototype.die = function() {
     this.alive = false;
     this.updateHUD();
 
-    if (reallyDied) Game.addDeadPlayer ( this.number );
+    if (reallyDied) {
+        if (typeof Sounds != "undefined") Sounds.play('death');
+        Game.addDeadPlayer ( this.number );
+    }
 }

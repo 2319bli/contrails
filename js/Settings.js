@@ -21,6 +21,7 @@ Settings = new (function() {
     this.playerTeams = [0, 4, 0, 4, 0, 4, 0, 4];
     this.startingPowerup = "none";
     this.darkMode = false;
+    this.sound = true;
     this.keyBindings = [
         [37,40,39],
         [86,66,78],
