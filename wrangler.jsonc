@@ -11,6 +11,7 @@
     {
       "binding": "DB",
       "database_name": "contrails-maps",
+      "database_id": "d37e94f0-0c38-400a-9b63-56d43ac266fa",
       "migrations_dir": "migrations"
     }
   ]

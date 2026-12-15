@@ -18,6 +18,7 @@ $(function() {
     var mapId = null;
     var publicId = null;
     var uploadPending = false;
+    var imageLoading = false;
     var mapVersion = 0;
 
     // Options.
@@ -67,6 +68,7 @@ $(function() {
         spawns = [];
         mapId = null;
         publicId = null;
+        imageLoading = false;
         mapVersion++;
         updatePublishedLink();
         selection = null;
@@ -461,8 +463,8 @@ $(function() {
 
     function updateCounters() {
         $('#mapEditorModal .spawnCount').text(spawns.length + '/8');
-        $('#mapEditorModal .save').prop('disabled', uploadPending);
-        $('#mapEditorModal .publish').prop('disabled', uploadPending || spawns.length !== 8);
+        $('#mapEditorModal .save').prop('disabled', uploadPending || imageLoading);
+        $('#mapEditorModal .publish').prop('disabled', uploadPending || imageLoading || spawns.length !== 8);
     }
 
     function updateDuplicateButton() {
@@ -501,6 +503,8 @@ $(function() {
 
     function loadMap(id, name, imageDataUrl, spawnList, pubId) {
         mapVersion++;
+        var loadingVersion = mapVersion;
+        imageLoading = !!imageDataUrl;
         mapId = id || null;
         publicId = pubId || null;
         updatePublishedLink();
@@ -516,12 +520,20 @@ $(function() {
         spawnDrag = null;
         wallCtx.clearRect(0, 0, W, H);
         if (imageDataUrl) {
+            updateCounters();
             var img = new Image();
             img.onload = function() {
+                if (loadingVersion !== mapVersion) return;
+                imageLoading = false;
                 wallCtx.drawImage(img, 0, 0);
                 composite();
                 updateCounters();
                 pushHistory();
+            };
+            img.onerror = function() {
+                if (loadingVersion !== mapVersion) return;
+                clearCanvas();
+                $('#mapEditorModal .editorError').text('Could not open the map image');
             };
             img.src = imageDataUrl;
         } else {
@@ -538,7 +550,7 @@ $(function() {
     }
 
     function saveMap(publish) {
-        if (uploadPending) return;
+        if (uploadPending || imageLoading) return;
         var name = $('#mapEditorModal .mapName').val().trim();
         if (!name) {
             $('#mapEditorModal .editorError').text('Please enter a map name');

@@ -168,7 +168,10 @@ GUI = new (function() {
             if (option === "map") val = String(val);
             Settings[option] = val;
             Settings.save();
-            if (option === "map") self.onMapOptionChanged(val);
+            if (option === "map") {
+                setMapQuery();
+                self.onMapOptionChanged(val);
+            }
             if (option === "mode") updateTeamSelectionVisibility();
             return false;
         });
@@ -223,6 +226,14 @@ GUI = new (function() {
 
         updateTeamSelectionVisibility();
 
+        function setMapQuery(publicId) {
+            var url = new URL(window.location.href);
+            if (publicId) url.searchParams.set('map', publicId);
+            else if (url.searchParams.has('map')) url.searchParams.delete('map');
+            else return;
+            history.replaceState(history.state, '', url);
+        }
+
         var $localMapFile = $(".localMapFile");
         $(".loadLocalMap").on('click', function() { $localMapFile.click(); });
         $localMapFile.on('change', async function() {
@@ -250,6 +261,7 @@ GUI = new (function() {
                 GameMap.localMap = map;
                 Settings.map = 'custom';
                 Settings.save();
+                setMapQuery();
                 $error.text('');
                 self.onMapOptionChanged(Settings.map);
             } catch (error) {
@@ -272,6 +284,7 @@ GUI = new (function() {
             }).done(function(res) {
                 Settings.map = 'custom:' + res.publicId;
                 Settings.save();
+                setMapQuery(res.publicId);
                 validateTeams();
                 $(".menu .customMapInput .error").text('');
                 $(".menu .customMapPreview").attr('src', res.image).show();
@@ -286,8 +299,11 @@ GUI = new (function() {
             return false;
         });
 
-        // Restore custom map UI if previously selected.
-        if (typeof Settings.map === 'string' && Settings.map.indexOf('custom:') === 0) {
+        var sharedMap = new URLSearchParams(window.location.search).get('map');
+        var mapHex = /^[0-9a-f]{7}$/i.test(sharedMap || '') ? sharedMap.toUpperCase() : null;
+
+        // The shared link takes precedence over the last map played on this browser.
+        if (!mapHex && typeof Settings.map === 'string' && Settings.map.indexOf('custom:') === 0) {
             var hex = Settings.map.split(':')[1];
             $(".menu .radios > [data-value=custom]").addClass("active");
             $(".menu .customMapId").val(hex);
@@ -304,13 +320,11 @@ GUI = new (function() {
         }
 
         // Allow linking directly to a custom map via ?map=PUBLICID (e.g. from Browse maps).
-        var mapParamMatch = window.location.search.match(/[?&]map=([0-9a-fA-F]+)/);
-        if (mapParamMatch) {
-            var mapHex = mapParamMatch[1].toUpperCase();
+        if (mapHex) {
             Settings.map = 'custom:' + mapHex;
             Settings.save();
             validateTeams();
-            $(".menu .radios > .active").removeClass("active");
+            $('.menu .radios[data-option="map"] > .active').removeClass("active");
             $(".menu .radios > [data-value=custom]").addClass("active");
             $(".menu .customMapInput").show();
             $(".menu .customMapId").val(mapHex);
@@ -323,9 +337,6 @@ GUI = new (function() {
                 $(".menu .customMapAuthor").text('by ' + (res.author || 'Unknown'));
                 $(".menu .customMapMeta").css('display', 'flex');
             });
-            if (history.replaceState) {
-                history.replaceState(null, '', window.location.pathname);
-            }
         }
     }
 
