@@ -1,0 +1,369 @@
+<!doctype html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <title>Contrails</title>
+    <script>
+        (function() {
+            try {
+                var s = localStorage.settings ? JSON.parse(localStorage.settings) : {};
+                if (s.darkMode) document.documentElement.dataset.theme = 'dark';
+            } catch (e) {}
+        })();
+    </script>
+    <meta name="description"
+        content="Contrails is a local multiplayer game about growing contrails for up to 8 players that runs in your browser.">
+    <meta property="og:image" content="img/og_image.png">
+    <meta property="og:title" content="Contrails">
+    <meta property="og:description"
+        content="Contrails is a local multiplayer game about growing contrails for up to 8 players that runs in your browser.">
+    <meta property="og:type" content="website">
+
+    <script src="js/jquery.min.js"></script>
+    <script src="js/sw_drawing.js"></script>
+    <script src="js/helpers.js"></script>
+    <script src="js/objects.js"></script>
+    <script src="js/powerups.js"></script>
+    <script src="js/Worm.js"></script>
+    <script src="js/Settings.js"></script>
+    <script src="js/GUI.js"></script>
+    <script src="js/map_masks.js"></script>
+    <script src="js/Map.js"></script>
+    <script src="js/AI.js"></script>
+    <script src="js/lasers.js"></script>
+    <script src="js/Music.js"></script>
+    <script src="js/Sounds.js"></script>
+    <script src="js/Game.js"></script>
+    <!--script src="js/_merged.js"></script-->
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="img/favicon.png">
+    <link rel="apple-touch-icon" href="img/icon_ipad.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+</head>
+
+<body class="menuActive">
+    <div class="menu">
+        <div class="siteBanner">
+            <h1><b class="c5">Con</b><b class="c6">trails</b></h1>
+        </div>
+        <div class="content">
+            <div class="menuTop">
+                <a href="editor.html" class="mapEditorToggle">Map creator</a>
+            </div>
+
+            <section class="about">
+                <h2>About</h2>
+                <p>Contrails is a local multiplayer game for 2-8 players. Steer your trail, outlast your rivals and grab
+                    power-ups to turn the tide.</p>
+                <p>Trails can be controlled either with a keyboard (although for more than 3 players, you'll possibly need a
+                    gaming keyboard or 2 keyboards) or with touch input.</p>
+                <p>On an iPad, you can add Contrails to your home screen and run it from there for a much better
+                    experience.</p>
+                <p>Pro tip: you automatically bounce off of walls at a wide angle.</p>
+                <p>&copy;2026 Contrails, based on <a href="http://noodles.blade.sk/">the original</a></p>
+                <p><a href="about.html" class="aboutLink">Find out more</a></p>
+            </section>
+
+            <section class="settings">
+                <h2>Settings</h2>
+                <div class="row players">
+                    <label>Number of players</label>
+                    <div class="numBox b1">1</div>
+                    <div class="numBox b2">2</div>
+                    <div class="numBox b3">3</div>
+                    <div class="numBox b4">4</div>
+                    <div class="numBox b5">5</div>
+                    <div class="numBox b6">6</div>
+                    <div class="numBox b7">7</div>
+                    <div class="numBox b8">8</div>
+                </div>
+
+                <div class="row teamSelection" style="display:none">
+                    <label>Teams</label>
+                    <div class="teamBoxes">
+                        <div class="teamBox" data-player="0"><span class="ring"></span></div>
+                        <div class="teamBox" data-player="1"><span class="ring"></span></div>
+                        <div class="teamBox" data-player="2"><span class="ring"></span></div>
+                        <div class="teamBox" data-player="3"><span class="ring"></span></div>
+                        <div class="teamBox" data-player="4"><span class="ring"></span></div>
+                        <div class="teamBox" data-player="5"><span class="ring"></span></div>
+                        <div class="teamBox" data-player="6"><span class="ring"></span></div>
+                        <div class="teamBox" data-player="7"><span class="ring"></span></div>
+                    </div>
+                    <div class="teamError error"></div>
+                </div>
+
+                <div class="row controls">
+                    <label>Controls</label>
+                    <div class="labels">
+                        <b>Left</b>
+                        <b>Shoot</b>
+                        <b>Right</b>
+                    </div>
+                    <div class="keys c1">
+                        <div class="key"></div>
+                        <div class="key"></div>
+                        <div class="key"></div>
+                    </div>
+                    <div class="keys c2">
+                        <div class="key"></div>
+                        <div class="key"></div>
+                        <div class="key"></div>
+                    </div>
+                    <div class="keys c3">
+                        <div class="key"></div>
+                        <div class="key"></div>
+                        <div class="key"></div>
+                    </div>
+                    <div class="keys c4">
+                        <div class="key"></div>
+                        <div class="key"></div>
+                        <div class="key"></div>
+                    </div>
+                    <div class="keys c5">
+                        <div class="key"></div>
+                        <div class="key"></div>
+                        <div class="key"></div>
+                    </div>
+                    <div class="keys c6">
+                        <div class="key"></div>
+                        <div class="key"></div>
+                        <div class="key"></div>
+                    </div>
+                    <div class="keys c7">
+                        <div class="key"></div>
+                        <div class="key"></div>
+                        <div class="key"></div>
+                    </div>
+                    <div class="keys c8">
+                        <div class="key"></div>
+                        <div class="key"></div>
+                        <div class="key"></div>
+                    </div>
+                </div>
+
+                <div class="row ai">
+                    <label>AI players</label>
+                    <div class="aiBox" data-player="0">AI on</div>
+                    <div class="aiBox" data-player="1">AI on</div>
+                    <div class="aiBox" data-player="2">AI on</div>
+                    <div class="aiBox" data-player="3">AI on</div>
+                    <div class="aiBox" data-player="4">AI on</div>
+                    <div class="aiBox" data-player="5">AI on</div>
+                    <div class="aiBox" data-player="6">AI on</div>
+                    <div class="aiBox" data-player="7">AI on</div>
+                </div>
+
+                <div class="row powerups">
+                    <label>Starting power-up</label>
+                    <div class="radios" data-option="startingPowerup">
+                        <img src="img/pu_none.png" data-value="none" title="No starting power-up">
+                        <img src="img/pu_speedup.png" data-value="speedup" title="Speed up">
+                        <img src="img/pu_bullettime.png" data-value="bullettime" title="Bullet-time">
+                        <img src="img/pu_ghost.png" data-value="ghost" title="Ghost mode">
+                        <img src="img/pu_psychic.png" data-value="psychic" title="Stop time!">
+                        <img src="img/pu_wrap.png" data-value="wrap" title="Wrap around edges (activated automatically)">
+                        <img src="img/pu_bomb.png" data-value="bomb" title="Bombs">
+                        <img src="img/pu_oil.png" data-value="oil" title="Oil puddles">
+                        <img src="img/pu_spikes.png" data-value="spikes" title="Killing spikes">
+                        <img src="img/pu_shot.png" data-value="shot" title="Bullets">
+                        <img src="img/pu_split.png" data-value="split" title="Clone">
+                        <img src="img/pu_dig.png" data-value="dig" title="Dig">
+                        <img src="img/pu_shield.png" data-value="shield" title="Shield">
+                        <img src="img/pu_mini.png" data-value="mini" title="Mini">
+                        <img src="img/pu_mine.png" data-value="mine" title="Mine">
+                        <img src="img/pu_random.png" data-value="random" title="Random">
+                    </div>
+                </div>
+
+                <div class="row numPowerups">
+                    <label>Number of power-ups</label>
+                    <div class="radios" data-option="numPowerups">
+                        <div class="num" data-value="0">0</div>
+                        <div class="num" data-value="2">2</div>
+                        <div class="num" data-value="4">4</div>
+                        <div class="num" data-value="6">6</div>
+                        <div class="num" data-value="8">8</div>
+                        <div class="num" data-value="10">10</div>
+                        <div class="num" data-value="12">12</div>
+                        <div class="num" data-value="14">14</div>
+                        <div class="num" data-value="16">16</div>
+                        <div class="num" data-value="18">18</div>
+                        <div class="num" data-value="20">20</div>
+                    </div>
+                </div>
+
+                <div class="row ptsToWin">
+                    <label>Points to win</label>
+                    <div class="radios" data-option="ptsToWin">
+                        <div class="num" data-value="5">5</div>
+                        <div class="num" data-value="10">10</div>
+                        <div class="num" data-value="15">15</div>
+                        <div class="num" data-value="20">20</div>
+                        <div class="num" data-value="25">25</div>
+                        <div class="num" data-value="30">30</div>
+                        <div class="num" data-value="35">35</div>
+                        <div class="num" data-value="40">40</div>
+                        <div class="num" data-value="45">45</div>
+                        <div class="num" data-value="50">50</div>
+                    </div>
+                </div>
+
+                <div class="row map">
+                    <label>Map</label>
+                    <div class="radios" data-option="map">
+                        <img src="img/maps/random.png" data-value="random" title="Random map">
+                        <img src="img/maps/1.png" data-value="1" title="Map 1">
+                        <img src="img/maps/2.png" data-value="2" title="Map 2">
+                        <img src="img/maps/3.png" data-value="3" title="Map 3">
+                        <img src="img/maps/4.png" data-value="4" title="Map 4">
+                        <img src="img/maps/5.png" data-value="5" title="Map 5">
+                        <img src="img/maps/6.png" data-value="6" title="Map 6">
+                        <img src="img/maps/7.png" data-value="7" title="Map 7">
+                        <img src="img/maps/8.png" data-value="8" title="Map 8">
+                        <img src="img/maps/9.png" data-value="9" title="Map 9">
+                        <img src="img/maps/10.png" data-value="10" title="Map 10">
+                        <img src="img/maps/custom.png" data-value="custom" title="Custom map">
+                    </div>
+                    <div class="customMapInput" style="display:none">
+                        <div class="customMapPreviewWrap">
+                            <img class="customMapPreview" alt="Custom map preview">
+                            <div class="customMapMeta">
+                                <div class="customMapName"></div>
+                            </div>
+                        </div>
+                        <div class="customMapLoadRow">
+                            <button type="button" class="loadCustomMap">Load map file</button>
+                            <input type="file" class="customMapFile" accept=".json,application/json" hidden>
+                        </div>
+                        <div class="customMapError error"></div>
+                        <p>Create a map with eight spawn points, download it, then load it here.</p>
+                    </div>
+                </div>
+
+                <div class="row mode">
+                    <label>Mode</label>
+                    <div class="radios" data-option="mode">
+                        <div class="num" data-value="classic">Classic</div>
+                        <div class="num" data-value="team">Team</div>
+                        <div class="num" data-value="laser">Laser</div>
+                    </div>
+                </div>
+
+                <div class="row lowPerf">
+                    <label>Low performance mode</label>
+                    <div class="checkbox" data-option="lowPerf"></div>
+                </div>
+
+                <div class="row touch">
+                    <label>Touch controls</label>
+                    <div class="checkbox" data-option="touch"></div>
+                </div>
+
+                <div class="row darkMode">
+                    <label>Dark mode</label>
+                    <div class="checkbox" data-option="darkMode"></div>
+                </div>
+
+                <div class="row sound">
+                    <label>Sound</label>
+                    <div class="checkbox" data-option="sound"></div>
+                </div>
+            </section>
+            <section class="start">
+                <a href="#" class="start">Start game</a>
+            </section>
+        </div>
+    </div>
+    <div class="game">
+        <div id="dbg"></div>
+        <div class="container">
+            <canvas width="1000" height="720" id="canvas_under"></canvas>
+            <canvas width="1000" height="720" id="canvas_bg"></canvas>
+            <canvas width="1000" height="720" id="canvas_main"></canvas>
+            <canvas width="1000" height="720" id="canvas_fg"></canvas>
+        </div>
+        <div class="sidebar">
+            <div class="player p0"></div>
+            <div class="player p1"></div>
+            <div class="player p2"></div>
+            <div class="player p3"></div>
+            <div class="player p4"></div>
+            <div class="player p5"></div>
+            <div class="player p6"></div>
+            <div class="player p7"></div>
+            <div class="teamScores"></div>
+            <div class="exit">Exit to menu</div>
+        </div>
+        <div class="touchPanel left">
+            <div class="panel p0">
+                <div class="player p0"></div>
+                <div class="touchButton left" data-player="0" data-which="left"></div>
+                <div class="touchButton action" data-player="0" data-which="action"></div>
+                <div class="touchButton right" data-player="0" data-which="right"></div>
+            </div>
+            <div class="panel p2">
+                <div class="touchButton left" data-player="2" data-which="left"></div>
+                <div class="touchButton action" data-player="2" data-which="action"></div>
+                <div class="touchButton right" data-player="2" data-which="right"></div>
+                <div class="player p2"></div>
+            </div>
+        </div>
+        <div class="touchPanel right">
+            <div class="panel p3">
+                <div class="player p3"></div>
+                <div class="touchButton left" data-player="3" data-which="left"></div>
+                <div class="touchButton action" data-player="3" data-which="action"></div>
+                <div class="touchButton right" data-player="3" data-which="right"></div>
+            </div>
+            <div class="panel p1">
+                <div class="touchButton left" data-player="1" data-which="left"></div>
+                <div class="touchButton action" data-player="1" data-which="action"></div>
+                <div class="touchButton right" data-player="1" data-which="right"></div>
+                <div class="player p1"></div>
+            </div>
+        </div>
+        <div class="touchPanel bottom">
+            <div class="panel p4">
+                <div class="touchButton left" data-player="4" data-which="left"></div>
+                <div class="touchButton action" data-player="4" data-which="action"></div>
+                <div class="touchButton right" data-player="4" data-which="right"></div>
+                <div class="player p4"></div>
+            </div>
+            <div class="panel p6">
+                <div class="touchButton left" data-player="6" data-which="left"></div>
+                <div class="touchButton action" data-player="6" data-which="action"></div>
+                <div class="touchButton right" data-player="6" data-which="right"></div>
+                <div class="player p6"></div>
+            </div>
+        </div>
+        <div class="touchPanel top">
+            <div class="panel p5">
+                <div class="touchButton left" data-player="5" data-which="left"></div>
+                <div class="touchButton action" data-player="5" data-which="action"></div>
+                <div class="touchButton right" data-player="5" data-which="right"></div>
+                <div class="player p5"></div>
+            </div>
+            <div class="panel p7">
+                <div class="touchButton left" data-player="7" data-which="left"></div>
+                <div class="touchButton action" data-player="7" data-which="action"></div>
+                <div class="touchButton right" data-player="7" data-which="right"></div>
+                <div class="player p7"></div>
+            </div>
+        </div>
+    </div>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=UA-40283048-2"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'UA-40283048-2');
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <title>About - Contrails</title>
+    <script>
+        (function() {
+            try {
+                var s = localStorage.settings ? JSON.parse(localStorage.settings) : {};
+                if (s.darkMode) document.documentElement.dataset.theme = 'dark';
+            } catch (e) {}
+        })();
+    </script>
+    <meta name="description" content="About Contrails, a local multiplayer browser game.">
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="img/favicon.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+</head>
+
+<body class="aboutPage">
+    <div class="menu">
+        <div class="siteBanner">
+            <h1><b class="c5">Con</b><b class="c6">trails</b></h1>
+        </div>
+        <div class="content">
+            <section class="about">
+                <h2>About the game</h2>
+                <p>Contrails is a local multiplayer game for 2–8 players. Everyone steers a growing trail across an arena, trying to outlast the competition while grabbing power-ups that can turn the tide.</p>
+                <p>Each player can use a keyboard (you may want a gaming keyboard or two keyboards for more than three players) or touch controls on phones and tablets. On an iPad, you can add Contrails to your home screen for the best experience.</p>
+
+                <h3>Goal</h3>
+                <p>Be the last worm standing. If you crash into a wall, another player’s trail, or an opponent, you are out. The winner of each round earns a point, and the first player or team to reach the points target wins the match.</p>
+
+                <h3>Critical angle</h3>
+                <p>One of Contrails’ signature mechanics is the <strong>critical angle</strong>: when you graze a wall at a shallow angle, you automatically bounce off and survive, as long as the impact is wide enough. It lets you make daring escapes, but cut it too close and you will still splat.</p>
+
+                <h3>Power-ups</h3>
+                <div class="powerupGrid">
+                    <div class="powerupCard"><img src="img/pu_speedup.png" alt=""><div><h4>Speed up</h4><p>Move faster for a short time.</p></div></div>
+                    <div class="powerupCard"><img src="img/pu_bullettime.png" alt=""><div><h4>Bullet-time</h4><p>Everything slows down except your steering, giving you extra reaction time.</p></div></div>
+                    <div class="powerupCard"><img src="img/pu_ghost.png" alt=""><div><h4>Ghost mode</h4><p>Pass through walls and trails for a brief window.</p></div></div>
+                    <div class="powerupCard"><img src="img/pu_psychic.png" alt=""><div><h4>Psychic</h4><p>Freeze every opponent in place.</p></div></div>
+                    <div class="powerupCard"><img src="img/pu_wrap.png" alt=""><div><h4>Wrap around edges</h4><p>Crossing a screen edge teleports you to the opposite side.</p></div></div>
+                    <div class="powerupCard"><img src="img/pu_bomb.png" alt=""><div><h4>Bomb</h4><p>Throw an arcing bomb that explodes and carves a hole in the arena.</p></div></div>
+                    <div class="powerupCard"><img src="img/pu_oil.png" alt=""><div><h4>Oil puddles</h4><p>Leave a slippery slick that prevents turning until it wears off.</p></div></div>
+                    <div class="powerupCard"><img src="img/pu_spikes.png" alt=""><div><h4>Killing spikes</h4><p>Sprout deadly spikes around your worm.</p></div></div>
+                    <div class="powerupCard"><img src="img/pu_shot.png" alt=""><div><h4>Shot</h4><p>Fire a bullet that destroys a section of wall (or an unlucky rival).</p></div></div>
+                    <div class="powerupCard"><img src="img/pu_split.png" alt=""><div><h4>Clone</h4><p>Split into two worms that mirror each other’s controls.</p></div></div>
+                    <div class="powerupCard"><img src="img/pu_dig.png" alt=""><div><h4>Dig</h4><p>Carve a tunnel through walls directly ahead of you.</p></div></div>
+                    <div class="powerupCard"><img src="img/pu_shield.png" alt=""><div><h4>Shield</h4><p>Reflect incoming bullets and survive one explosion.</p></div></div>
+                    <div class="powerupCard"><img src="img/pu_mini.png" alt=""><div><h4>Mini</h4><p>Shrink to a tiny size, slipping through gaps you normally could not.</p></div></div>
+                    <div class="powerupCard"><img src="img/pu_mine.png" alt=""><div><h4>Mine</h4><p>Drop an armed mine that detonates when an opponent gets close.</p></div></div>
+                    <div class="powerupCard"><img src="img/pu_random.png" alt=""><div><h4>Random</h4><p>Grants a surprise power-up.</p></div></div>
+                </div>
+
+                <h3>Team mode</h3>
+                <p>In Team mode, players are grouped into colour-coded teams. Friendly fire is on, so you still have to avoid your teammates, but points are shared by team. Use the team rings on the main menu to customise who is on which team.</p>
+
+                <h3>Credits</h3>
+                <p>Contrails is based on <a href="http://noodles.blade.sk/">the original Noodles game</a>.</p>
+                <p>&copy;2026 Contrails.</p>
+
+                <p><a href="index.html" class="backLink">&larr; Back to the game</a></p>
+            </section>
+        </div>
+    </div>
+</body>
+
+</html>
