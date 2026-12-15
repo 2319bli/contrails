@@ -1,0 +1,17 @@
+{
+  "name": "contrails-maps",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2026-08-04",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "vars": {
+    "PAGES_ORIGIN": "https://2319bli.github.io"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "contrails-maps",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

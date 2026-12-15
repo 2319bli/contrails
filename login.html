@@ -13,6 +13,8 @@
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
     <script src="js/jquery.min.js"></script>
+    <script src="js/cloud-config.js"></script>
+    <script src="js/cloud-api.js"></script>
     <link rel="stylesheet" href="style.css">
     <link rel="icon" type="image/png" href="img/favicon.png">
 </head>
@@ -39,6 +41,8 @@
     <script>
     $(function() {
         var $box = $('.authBox');
+        var returnPage = new URLSearchParams(window.location.search).get('next') === 'editor' ? 'editor.html' : 'index.html';
+        $box.find('.back').attr('href', returnPage).text(returnPage === 'editor.html' ? 'Back to editor' : 'Back to game');
 
         function showLoggedIn(username) {
             $box.find('.loggedOut').hide();
@@ -54,14 +58,14 @@
         }
 
         function api(method, url, data) {
-            return $.ajax({ type: method, url: url, contentType: 'application/json', data: JSON.stringify(data) });
+            return ContrailsApi.request({ type: method, url: url, contentType: 'application/json', data: JSON.stringify(data) });
         }
 
         $box.find('.login').on('click', function() {
             var username = $box.find('.username').val();
             var password = $box.find('.password').val();
             api('POST', '/api/login', { username: username, password: password })
-                .done(function() { window.location.href = 'index.html'; })
+                .done(function() { window.location.href = returnPage; })
                 .fail(function(xhr) {
                     $box.find('.error').text(xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : 'Login failed');
                 });
@@ -71,14 +75,16 @@
             var username = $box.find('.username').val();
             var password = $box.find('.password').val();
             api('POST', '/api/register', { username: username, password: password })
-                .done(function() { window.location.href = 'index.html'; })
+                .done(function() { window.location.href = returnPage; })
                 .fail(function(xhr) {
                     $box.find('.error').text(xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : 'Registration failed');
                 });
         });
 
         $box.find('.logout').on('click', function() {
-            api('POST', '/api/logout').always(function() { showLoggedOut(); });
+            api('POST', '/api/logout').done(showLoggedOut).fail(function() {
+                $('#authStatus').text('Could not log out. Please try again.');
+            });
         });
 
         api('GET', '/api/me').done(function(res) {

@@ -12,7 +12,7 @@ $(function() {
         }
     }
 
-    $.ajax({ type: 'GET', url: '/api/me' })
+    ContrailsApi.request({ type: 'GET', url: '/api/me' })
         .done(function(res) {
             updateLink(res.loggedIn ? res.user.username : null);
         })

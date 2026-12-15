@@ -13,6 +13,8 @@
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
     <script src="js/jquery.min.js"></script>
+    <script src="js/cloud-config.js"></script>
+    <script src="js/cloud-api.js"></script>
     <link rel="stylesheet" href="style.css">
     <link rel="icon" type="image/png" href="img/favicon.png">
 </head>
@@ -57,7 +59,7 @@
         var currentPage = 1;
 
         function api(method, url, data) {
-            return $.ajax({ type: method, url: url, contentType: 'application/json', data: JSON.stringify(data) });
+            return ContrailsApi.request({ type: method, url: url, contentType: 'application/json', data: JSON.stringify(data) });
         }
 
         function escapeHtml(text) {

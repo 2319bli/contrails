@@ -1,0 +1,1 @@
+window.CONTRAILS_API_ORIGIN = '';

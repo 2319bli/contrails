@@ -3,9 +3,15 @@ GameMap = new (function() {
 
     this.currentMap = -1;
     this.spawnLocations = [];
+    this.localMap = null;
 
     
     this.loadRandomMap = function(callback) {
+        if (Settings.map === 'custom' && self.localMap) {
+            this.currentMap = -2;
+            self.drawCustomMap(self.localMap, callback);
+            return;
+        }
         if (typeof Settings != "undefined" && typeof Settings.map === "string" && Settings.map.indexOf("custom:") === 0) {
             this.currentMap = -2;
             var publicId = Settings.map.split(":")[1];
@@ -78,44 +84,48 @@ GameMap = new (function() {
     }
 
     this.loadCustomMap = function(publicId, callback) {
-        $.ajax({
+        ContrailsApi.request({
             type: 'GET',
             url: '/api/maps/' + publicId.toUpperCase(),
             dataType: 'json'
         }).done(function(res) {
-            var img = new Image();
-            img.onload = function() {
-                Game.ctx.clearRect(0, 0, cwidth, cheight);
-                Game.ctx_under.clearRect(0, 0, cwidth, cheight);
-                self._drawBackgroundMap(img);
-
-                // Build the collision mask from the same image (same origin, so safe).
-                var off = document.createElement('canvas');
-                off.width = cwidth;
-                off.height = cheight;
-                var offCtx = off.getContext('2d');
-                offCtx.drawImage(img, 0, 0);
-                Game.virtualPixels = offCtx.getImageData(0, 0, cwidth, cheight);
-
-                self.spawnLocations = [];
-                for (var i = 0; i < res.spawns.length && i < 8; i++) {
-                    var s = res.spawns[i];
-                    self.spawnLocations.push([
-                        s.cx - cwidth / 2,
-                        cheight / 2 - s.cy,
-                        typeof s.angle !== "undefined" ? s.angle : 0
-                    ]);
-                }
-                self.spawnLocations.shuffle();
-                callback();
-            };
-            img.onerror = function() {
-                self.fallbackBlankMap(callback);
-            };
-            img.src = res.image;
+            self.drawCustomMap(res, callback);
         }).fail(function() {
             self.fallbackBlankMap(callback);
         });
+    }
+
+    this.drawCustomMap = function(res, callback) {
+        var img = new Image();
+        img.onload = function() {
+            Game.ctx.clearRect(0, 0, cwidth, cheight);
+            Game.ctx_under.clearRect(0, 0, cwidth, cheight);
+            self._drawBackgroundMap(img);
+
+            // Build the collision mask from the same image (same origin, so safe).
+            var off = document.createElement('canvas');
+            off.width = cwidth;
+            off.height = cheight;
+            var offCtx = off.getContext('2d');
+            offCtx.drawImage(img, 0, 0);
+            Game.virtualPixels = offCtx.getImageData(0, 0, cwidth, cheight);
+
+            self.spawnLocations = [];
+            for (var i = 0; i < res.spawns.length && i < 8; i++) {
+                var s = res.spawns[i];
+                self.spawnLocations.push([
+                    s.cx - cwidth / 2,
+                    cheight / 2 - s.cy,
+                    typeof s.angle !== "undefined" ? s.angle : 0
+                ]);
+            }
+            self.spawnLocations.shuffle();
+            callback();
+        };
+        img.onerror = function() {
+            self.fallbackBlankMap(callback);
+        };
+        img.src = res.image;
     }
 
     this.fallbackBlankMap = function(callback) {

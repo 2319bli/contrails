@@ -21,6 +21,8 @@
     <meta property="og:type" content="website">
 
     <script src="js/jquery.min.js"></script>
+    <script src="js/cloud-config.js"></script>
+    <script src="js/cloud-api.js"></script>
     <script src="js/sw_drawing.js"></script>
     <script src="js/helpers.js"></script>
     <script src="js/objects.js"></script>
@@ -240,10 +242,12 @@
                             </div>
                         </div>
                         <div class="customMapLoadRow">
-                            <input type="text" class="customMapId" placeholder="Map ID (7 hex digits)">
+                            <input type="text" class="customMapId" placeholder="Map ID (7 hex digits)" aria-label="Map ID">
                             <button class="loadCustomMap">Load</button>
                         </div>
-                        <div class="customMapError error"></div>
+                        <button type="button" class="loadLocalMap">Load map file</button>
+                        <input type="file" class="localMapFile" accept=".json,application/json" hidden>
+                        <div class="customMapError error" aria-live="polite"></div>
                         <a href="maps.html" class="browseMapsLink">Browse maps</a>
                     </div>
                 </div>
@@ -359,13 +363,6 @@
             </div>
         </div>
     </div>
-    <script async src="https://www.googletagmanager.com/gtag/js?id=UA-40283048-2"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        gtag('config', 'UA-40283048-2');
-    </script>
 
 </body>
 
