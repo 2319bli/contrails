@@ -13,6 +13,8 @@
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
     <script src="js/jquery.min.js"></script>
+    <script src="js/cloud-config.js"></script>
+    <script src="js/cloud-api.js"></script>
     <link rel="stylesheet" href="style.css">
     <link rel="icon" type="image/png" href="img/favicon.png">
 </head>
@@ -84,12 +86,17 @@
 
                     <div class="actionGroup">
                         <input type="text" class="mapName" placeholder="Map name">
+                        <button class="save">Save to account</button>
+                        <button class="publish">Upload &amp; publish</button>
                         <button class="download">Download file</button>
                         <button class="upload">Load file</button>
                         <input type="file" class="importFile" accept=".json,application/json" style="display:none">
                     </div>
                     <div class="editorError error"></div>
-                    <div class="editorSuccess success"></div>
+                    <div class="editorSuccess success" aria-live="polite"></div>
+                    <a class="publishedMapLink" hidden>Open shareable map</a>
+                    <a class="mapSignIn" href="login.html?next=editor" hidden>Log in to save or publish</a>
+                    <div class="mapList"></div>
                 </div>
             </div>
         </div>

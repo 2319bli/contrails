@@ -1,0 +1,97 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Contrails — Account</title>
+    <script>
+        (function() {
+            try {
+                var s = localStorage.settings ? JSON.parse(localStorage.settings) : {};
+                if (s.darkMode) document.documentElement.dataset.theme = 'dark';
+            } catch (e) {}
+        })();
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <script src="js/jquery.min.js"></script>
+    <script src="js/cloud-config.js"></script>
+    <script src="js/cloud-api.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="img/favicon.png">
+</head>
+<body class="authPage">
+    <div class="siteBanner">
+        <h1><b class="c5">Con</b><b class="c6">trails</b></h1>
+    </div>
+    <div class="authBox">
+        <a href="index.html" class="back">&larr; Back to game</a>
+        <h2>Account</h2>
+        <div class="loggedOut">
+            <input type="text" class="username" placeholder="Username" autocomplete="username">
+            <input type="password" class="password" placeholder="Password" autocomplete="current-password">
+            <div class="error"></div>
+            <button class="login">Log in</button>
+            <button class="register">Create account</button>
+        </div>
+        <div class="loggedIn">
+            <p id="authStatus"></p>
+            <button class="logout">Log out</button>
+        </div>
+    </div>
+
+    <script>
+    $(function() {
+        var $box = $('.authBox');
+        var returnPage = new URLSearchParams(window.location.search).get('next') === 'editor' ? 'editor.html' : 'index.html';
+        $box.find('.back').attr('href', returnPage).text(returnPage === 'editor.html' ? 'Back to editor' : 'Back to game');
+
+        function showLoggedIn(username) {
+            $box.find('.loggedOut').hide();
+            $box.find('.loggedIn').show();
+            $box.find('.error').text('');
+            $('#authStatus').html('Logged in as <b>' + $('<div>').text(username).html() + '</b>');
+        }
+
+        function showLoggedOut() {
+            $box.find('.loggedOut').show();
+            $box.find('.loggedIn').hide();
+            $box.find('.error').text('');
+        }
+
+        function api(method, url, data) {
+            return ContrailsApi.request({ type: method, url: url, contentType: 'application/json', data: JSON.stringify(data) });
+        }
+
+        $box.find('.login').on('click', function() {
+            var username = $box.find('.username').val();
+            var password = $box.find('.password').val();
+            api('POST', '/api/login', { username: username, password: password })
+                .done(function() { window.location.href = returnPage; })
+                .fail(function(xhr) {
+                    $box.find('.error').text(xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : 'Login failed');
+                });
+        });
+
+        $box.find('.register').on('click', function() {
+            var username = $box.find('.username').val();
+            var password = $box.find('.password').val();
+            api('POST', '/api/register', { username: username, password: password })
+                .done(function() { window.location.href = returnPage; })
+                .fail(function(xhr) {
+                    $box.find('.error').text(xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : 'Registration failed');
+                });
+        });
+
+        $box.find('.logout').on('click', function() {
+            api('POST', '/api/logout').done(showLoggedOut).fail(function() {
+                $('#authStatus').text('Could not log out. Please try again.');
+            });
+        });
+
+        api('GET', '/api/me').done(function(res) {
+            if (res.loggedIn) showLoggedIn(res.user.username);
+            else showLoggedOut();
+        }).fail(function() { showLoggedOut(); });
+    });
+    </script>
+</body>
+</html>

@@ -17,6 +17,9 @@ $(function() {
     var spawns = [];
     var mapId = null;
     var publicId = null;
+    var uploadPending = false;
+    var imageLoading = false;
+    var mapVersion = 0;
 
     // Options.
     var mirrorMode = 'off';         // 'off' | 'h' | 'v' | 'both'
@@ -65,6 +68,9 @@ $(function() {
         spawns = [];
         mapId = null;
         publicId = null;
+        imageLoading = false;
+        mapVersion++;
+        updatePublishedLink();
         selection = null;
         moveState = 'idle';
         selectionImage = null;
@@ -457,6 +463,8 @@ $(function() {
 
     function updateCounters() {
         $('#mapEditorModal .spawnCount').text(spawns.length + '/8');
+        $('#mapEditorModal .save').prop('disabled', uploadPending || imageLoading);
+        $('#mapEditorModal .publish').prop('disabled', uploadPending || imageLoading || spawns.length !== 8);
     }
 
     function updateDuplicateButton() {
@@ -479,14 +487,27 @@ $(function() {
         pushHistory();
     }
 
+    function api(method, url, data) {
+        return ContrailsApi.request({
+            type: method,
+            url: url,
+            contentType: 'application/json',
+            data: JSON.stringify(data)
+        });
+    }
+
     function getMapImage() {
         // Return wall canvas as PNG (without spawn markers so they don't become walls).
         return wallCanvas.toDataURL('image/png');
     }
 
     function loadMap(id, name, imageDataUrl, spawnList, pubId) {
+        mapVersion++;
+        var loadingVersion = mapVersion;
+        imageLoading = !!imageDataUrl;
         mapId = id || null;
         publicId = pubId || null;
+        updatePublishedLink();
         $('#mapEditorModal .mapName').val(name || '');
         spawns = spawnList ? spawnList.map(function(s) {
             return { cx: s.cx, cy: s.cy, angle: s.angle || 0 };
@@ -499,12 +520,20 @@ $(function() {
         spawnDrag = null;
         wallCtx.clearRect(0, 0, W, H);
         if (imageDataUrl) {
+            updateCounters();
             var img = new Image();
             img.onload = function() {
+                if (loadingVersion !== mapVersion) return;
+                imageLoading = false;
                 wallCtx.drawImage(img, 0, 0);
                 composite();
                 updateCounters();
                 pushHistory();
+            };
+            img.onerror = function() {
+                if (loadingVersion !== mapVersion) return;
+                clearCanvas();
+                $('#mapEditorModal .editorError').text('Could not open the map image');
             };
             img.src = imageDataUrl;
         } else {
@@ -512,6 +541,57 @@ $(function() {
             updateCounters();
             pushHistory();
         }
+    }
+
+    function updatePublishedLink() {
+        var $link = $('#mapEditorModal .publishedMapLink').prop('hidden', !publicId);
+        if (publicId) $link.attr('href', 'index.html?map=' + encodeURIComponent(publicId));
+        else $link.removeAttr('href');
+    }
+
+    function saveMap(publish) {
+        if (uploadPending || imageLoading) return;
+        var name = $('#mapEditorModal .mapName').val().trim();
+        if (!name) {
+            $('#mapEditorModal .editorError').text('Please enter a map name');
+            return;
+        }
+        if (publish && spawns.length !== 8) {
+            $('#mapEditorModal .editorError').text('You need exactly 8 spawn points to publish');
+            return;
+        }
+
+        var payload = {
+            id: mapId,
+            name: name,
+            image: getMapImage(),
+            spawns: spawns
+        };
+
+        var endpoint = publish ? '/api/maps/publish' : '/api/maps/save';
+        var uploadingVersion = mapVersion;
+        uploadPending = true;
+        updateCounters();
+        api('POST', endpoint, payload)
+            .done(function(res) {
+                if (uploadingVersion === mapVersion) {
+                    mapId = res.map.id;
+                    if (res.publicId) publicId = res.publicId;
+                    updatePublishedLink();
+                    $('#mapEditorModal .editorError').text('');
+                    $('#mapEditorModal .editorSuccess').text(publish ? 'Published! ID: ' + publicId : 'Saved to your account');
+                }
+                loadUserMaps();
+            })
+            .fail(function(xhr) {
+                var err = xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : 'Save failed';
+                if (xhr.status === 401) $('#mapEditorModal .mapSignIn').prop('hidden', false);
+                $('#mapEditorModal .editorError').text(err);
+            })
+            .always(function() {
+                uploadPending = false;
+                updateCounters();
+            });
     }
 
     // File export / import -------------------------------------------------
@@ -572,6 +652,34 @@ $(function() {
             $('#mapEditorModal .editorError').text('Could not read file');
         };
         reader.readAsText(file);
+    }
+
+    function loadUserMaps() {
+        api('GET', '/api/maps/mine')
+            .done(function(res) {
+                $('#mapEditorModal .mapSignIn').prop('hidden', true);
+                var $list = $('#mapEditorModal .mapList').empty();
+                res.maps.forEach(function(m) {
+                    var label = (m.name || 'Untitled') + (m.published ? ' (' + m.public_id + ')' : ' [draft]');
+                    var $item = $('<div class="mapListItem">').text(label);
+                    $item.on('click', function() {
+                        var endpoint = ContrailsApi.isCloud ? '/api/maps/mine/' + m.id : '/api/maps/' + (m.public_id || m.id);
+                        api('GET', endpoint)
+                            .done(function(mapRes) {
+                                loadMap(mapRes.id || m.id, mapRes.name, mapRes.image, mapRes.spawns, mapRes.publicId);
+                            })
+                            .fail(function() {
+                                $('#mapEditorModal .editorError').text('Could not load map');
+                            });
+                    });
+                    $list.append($item);
+                });
+            })
+            .fail(function(xhr) {
+                var $list = $('#mapEditorModal .mapList').empty();
+                $('#mapEditorModal .mapSignIn').prop('hidden', xhr.status !== 401);
+                if (xhr.status !== 401) $list.text('Could not load your saved maps');
+            });
     }
 
     // Tool selection -------------------------------------------------------
@@ -895,6 +1003,8 @@ $(function() {
         clearCanvas();
         pushHistory();
     });
+    $('#mapEditorModal .save').on('click', function() { saveMap(false); });
+    $('#mapEditorModal .publish').on('click', function() { saveMap(true); });
     $('#mapEditorModal .undo').on('click', undo);
     $('#mapEditorModal .redo').on('click', redo);
     $('#mapEditorModal .duplicate').on('click', duplicateSelection);
@@ -986,6 +1096,8 @@ $(function() {
         }
     });
 
+    loadUserMaps();
+
     // Record the initial blank state.
     pushHistory();
 
@@ -1000,6 +1112,8 @@ $(function() {
         drawObject: drawObject,
         addSpawn: function(cx, cy) { addSpawn(cx, cy); composite(); updateCounters(); },
         clear: clearCanvas,
+        save: function() { saveMap(false); },
+        publish: function() { saveMap(true); },
         getSpawns: function() { return spawns; },
         setBrushSize: setBrushSize,
         setMirror: setMirror,

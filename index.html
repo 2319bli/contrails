@@ -21,6 +21,8 @@
     <meta property="og:type" content="website">
 
     <script src="js/jquery.min.js"></script>
+    <script src="js/cloud-config.js"></script>
+    <script src="js/cloud-api.js"></script>
     <script src="js/sw_drawing.js"></script>
     <script src="js/helpers.js"></script>
     <script src="js/objects.js"></script>
@@ -35,6 +37,7 @@
     <script src="js/Music.js"></script>
     <script src="js/Sounds.js"></script>
     <script src="js/Game.js"></script>
+    <script src="js/auth.js"></script>
     <!--script src="js/_merged.js"></script-->
     <link rel="stylesheet" href="style.css">
     <link rel="icon" type="image/png" href="img/favicon.png">
@@ -53,6 +56,7 @@
         <div class="content">
             <div class="menuTop">
                 <a href="editor.html" class="mapEditorToggle">Map creator</a>
+                <a href="login.html" id="authLink" class="authToggle">Log in</a>
             </div>
 
             <section class="about">
@@ -231,17 +235,20 @@
                     </div>
                     <div class="customMapInput" style="display:none">
                         <div class="customMapPreviewWrap">
-                            <img class="customMapPreview" alt="Custom map preview">
+                            <img class="customMapPreview" src="" alt="Custom map preview">
                             <div class="customMapMeta">
                                 <div class="customMapName"></div>
+                                <div class="customMapAuthor"></div>
                             </div>
                         </div>
                         <div class="customMapLoadRow">
-                            <button type="button" class="loadCustomMap">Load map file</button>
-                            <input type="file" class="customMapFile" accept=".json,application/json" hidden>
+                            <input type="text" class="customMapId" placeholder="Map ID (7 hex digits)" aria-label="Map ID">
+                            <button class="loadCustomMap">Load</button>
                         </div>
-                        <div class="customMapError error"></div>
-                        <p>Create a map with eight spawn points, download it, then load it here.</p>
+                        <button type="button" class="loadLocalMap">Load map file</button>
+                        <input type="file" class="localMapFile" accept=".json,application/json" hidden>
+                        <div class="customMapError error" aria-live="polite"></div>
+                        <a href="maps.html" class="browseMapsLink">Browse maps</a>
                     </div>
                 </div>
 
@@ -356,13 +363,6 @@
             </div>
         </div>
     </div>
-    <script async src="https://www.googletagmanager.com/gtag/js?id=UA-40283048-2"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        gtag('config', 'UA-40283048-2');
-    </script>
 
 </body>
 

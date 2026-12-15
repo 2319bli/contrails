@@ -168,7 +168,10 @@ GUI = new (function() {
             if (option === "map") val = String(val);
             Settings[option] = val;
             Settings.save();
-            if (option === "map") self.onMapOptionChanged(val);
+            if (option === "map") {
+                setMapQuery();
+                self.onMapOptionChanged(val);
+            }
             if (option === "mode") updateTeamSelectionVisibility();
             return false;
         });
@@ -207,7 +210,7 @@ GUI = new (function() {
                     return;
                 }
             }
-            $start.toggleClass("disabled", Settings.map === 'custom' && !GameMap.customMap);
+            $start.toggleClass('disabled', Settings.map === 'custom' && !GameMap.localMap);
             $error.text("");
         }
         self.validateTeams = validateTeams;
@@ -223,12 +226,20 @@ GUI = new (function() {
 
         updateTeamSelectionVisibility();
 
-        var $mapFile = $(".customMapFile");
-        var $mapError = $(".customMapError");
-        $(".loadCustomMap").on('click', function() { $mapFile.click(); });
-        $mapFile.on('change', async function() {
+        function setMapQuery(publicId) {
+            var url = new URL(window.location.href);
+            if (publicId) url.searchParams.set('map', publicId);
+            else if (url.searchParams.has('map')) url.searchParams.delete('map');
+            else return;
+            history.replaceState(history.state, '', url);
+        }
+
+        var $localMapFile = $(".localMapFile");
+        $(".loadLocalMap").on('click', function() { $localMapFile.click(); });
+        $localMapFile.on('change', async function() {
             var file = this.files[0];
             if (!file) return;
+            var $error = $(".customMapInput .error");
             try {
                 if (file.size > 1024 * 1024) throw new Error('Choose a map file under 1 MB');
                 var map = JSON.parse(await file.text());
@@ -247,25 +258,105 @@ GUI = new (function() {
                     throw new Error('The map must be 1000 by 720 pixels');
                 }
                 if (this.files[0] !== file) return;
-                GameMap.customMap = { image: image, spawns: map.spawns };
-                $(".customMapPreview").attr('src', map.image);
-                $(".customMapName").text(typeof map.name === 'string' && map.name ? map.name : 'Custom map');
-                $mapError.text('');
+                GameMap.localMap = map;
+                Settings.map = 'custom';
+                Settings.save();
+                setMapQuery();
+                $error.text('');
                 self.onMapOptionChanged(Settings.map);
             } catch (error) {
                 if (this.files[0] !== file) return;
-                $mapFile.val('');
-                $mapError.text(error instanceof SyntaxError ? 'Choose a Contrails map file' : error.message);
+                $localMapFile.val('');
+                $error.text(error instanceof SyntaxError ? 'Choose a Contrails map file' : error.message);
             }
         });
         self.onMapOptionChanged(Settings.map);
+
+        $(".menu .loadCustomMap").click(function() {
+            var hex = $(".menu .customMapId").val().replace(/[^0-9a-fA-F]/g, '');
+            if (hex.length !== 7) {
+                $(".menu .customMapInput .error").text('Enter a 7-digit hex code');
+                return false;
+            }
+            ContrailsApi.request({
+                type: 'GET',
+                url: '/api/maps/' + hex.toUpperCase()
+            }).done(function(res) {
+                Settings.map = 'custom:' + res.publicId;
+                Settings.save();
+                setMapQuery(res.publicId);
+                validateTeams();
+                $(".menu .customMapInput .error").text('');
+                $(".menu .customMapPreview").attr('src', res.image).show();
+                $(".menu .customMapName").text(res.name || 'Custom map');
+                $(".menu .customMapAuthor").text('by ' + (res.author || 'Unknown'));
+                $(".menu .customMapMeta").css('display', 'flex');
+            }).fail(function() {
+                $(".menu .customMapInput .error").text('Map not found');
+                $(".menu .customMapPreview").hide();
+                $(".menu .customMapMeta").hide();
+            });
+            return false;
+        });
+
+        var sharedMap = new URLSearchParams(window.location.search).get('map');
+        var mapHex = /^[0-9a-f]{7}$/i.test(sharedMap || '') ? sharedMap.toUpperCase() : null;
+
+        // The shared link takes precedence over the last map played on this browser.
+        if (!mapHex && typeof Settings.map === 'string' && Settings.map.indexOf('custom:') === 0) {
+            var hex = Settings.map.split(':')[1];
+            $(".menu .radios > [data-value=custom]").addClass("active");
+            $(".menu .customMapId").val(hex);
+            $(".menu .customMapInput").show();
+            ContrailsApi.request({
+                type: 'GET',
+                url: '/api/maps/' + hex.toUpperCase()
+            }).done(function(res) {
+                $(".menu .customMapPreview").attr('src', res.image).show();
+                $(".menu .customMapName").text(res.name || 'Custom map');
+                $(".menu .customMapAuthor").text('by ' + (res.author || 'Unknown'));
+                $(".menu .customMapMeta").css('display', 'flex');
+            });
+        }
+
+        // Allow linking directly to a custom map via ?map=PUBLICID (e.g. from Browse maps).
+        if (mapHex) {
+            Settings.map = 'custom:' + mapHex;
+            Settings.save();
+            validateTeams();
+            $('.menu .radios[data-option="map"] > .active').removeClass("active");
+            $(".menu .radios > [data-value=custom]").addClass("active");
+            $(".menu .customMapInput").show();
+            $(".menu .customMapId").val(mapHex);
+            ContrailsApi.request({
+                type: 'GET',
+                url: '/api/maps/' + mapHex
+            }).done(function(res) {
+                $(".menu .customMapPreview").attr('src', res.image).show();
+                $(".menu .customMapName").text(res.name || 'Custom map');
+                $(".menu .customMapAuthor").text('by ' + (res.author || 'Unknown'));
+                $(".menu .customMapMeta").css('display', 'flex');
+            });
+        }
     }
 
     this.onMapOptionChanged = function(value) {
-        var custom = value === 'custom';
-        $(".menu .customMapInput").toggle(custom);
-        $(".menu .customMapPreview").toggle(custom && !!GameMap.customMap);
-        $(".menu .customMapMeta").css('display', custom && GameMap.customMap ? 'flex' : 'none');
+        if (value === 'custom') {
+            $(".menu .customMapInput").show();
+            var local = GameMap.localMap;
+            if (local) {
+                $(".menu .customMapPreview").attr('src', local.image).show();
+                $(".menu .customMapName").text(typeof local.name === 'string' && local.name ? local.name : 'Custom map');
+                $(".menu .customMapAuthor").empty();
+                $(".menu .customMapMeta").css('display', 'flex');
+            } else {
+                $(".menu .customMapPreview, .menu .customMapMeta").hide();
+            }
+        } else {
+            $(".menu .customMapInput").hide();
+            $(".menu .customMapPreview").hide();
+            $(".menu .customMapMeta").hide();
+        }
         self.validateTeams();
     }
 

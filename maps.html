@@ -1,0 +1,167 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Contrails — Browse maps</title>
+    <script>
+        (function() {
+            try {
+                var s = localStorage.settings ? JSON.parse(localStorage.settings) : {};
+                if (s.darkMode) document.documentElement.dataset.theme = 'dark';
+            } catch (e) {}
+        })();
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <script src="js/jquery.min.js"></script>
+    <script src="js/cloud-config.js"></script>
+    <script src="js/cloud-api.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="img/favicon.png">
+</head>
+<body class="mapsPage">
+    <div class="siteBanner">
+        <h1><b class="c5">Con</b><b class="c6">trails</b></h1>
+    </div>
+    <div class="mapsBox">
+        <a href="index.html" class="back">&larr; Back to game</a>
+        <h2>Browse maps</h2>
+
+        <div class="mapSearch">
+            <input type="text" class="mapSearchInput" placeholder="Search maps...">
+            <select class="mapSearchField">
+                <option value="all">All fields</option>
+                <option value="name">Map name</option>
+                <option value="author">Author</option>
+                <option value="id">Public ID</option>
+            </select>
+            <select class="mapSearchSort">
+                <option value="updated">Newest first</option>
+                <option value="name">Name</option>
+                <option value="author">Author</option>
+            </select>
+            <button class="mapSearchButton">Search</button>
+        </div>
+
+        <div class="mapResults"></div>
+        <div class="mapPagination"></div>
+    </div>
+
+    <script>
+    $(function() {
+        var $box = $('.mapsBox');
+        var $input = $box.find('.mapSearchInput');
+        var $field = $box.find('.mapSearchField');
+        var $sort = $box.find('.mapSearchSort');
+        var $button = $box.find('.mapSearchButton');
+        var $results = $box.find('.mapResults');
+        var $pagination = $box.find('.mapPagination');
+        var limit = 12;
+        var currentPage = 1;
+
+        function api(method, url, data) {
+            return ContrailsApi.request({ type: method, url: url, contentType: 'application/json', data: JSON.stringify(data) });
+        }
+
+        function escapeHtml(text) {
+            return $('<div>').text(text).html();
+        }
+
+        function renderPagination(total, page, limit) {
+            var totalPages = Math.ceil(total / limit);
+            $pagination.empty();
+            if (totalPages <= 1) return;
+
+            var $prev = $('<button class="pagePrev">&larr; Prev</button>')
+                .prop('disabled', page <= 1)
+                .on('click', function() { if (page > 1) loadMaps(page - 1); });
+            $pagination.append($prev);
+
+            var startPage = Math.max(1, page - 2);
+            var endPage = Math.min(totalPages, startPage + 4);
+            if (endPage - startPage < 4) startPage = Math.max(1, endPage - 4);
+            for (var i = startPage; i <= endPage; i++) {
+                (function(p) {
+                    var $btn = $('<button class="pageNum">').text(p);
+                    if (p === page) $btn.addClass('active');
+                    $btn.on('click', function() { loadMaps(p); });
+                    $pagination.append($btn);
+                })(i);
+            }
+
+            var $next = $('<button class="pageNext">Next &rarr;</button>')
+                .prop('disabled', page >= totalPages)
+                .on('click', function() { if (page < totalPages) loadMaps(page + 1); });
+            $pagination.append($next);
+        }
+
+        function loadMaps(page) {
+            currentPage = page;
+            $results.html('<div class="mapLoading">Loading maps...</div>');
+            $pagination.empty();
+
+            var params = {
+                q: $input.val().trim(),
+                field: $field.val(),
+                sort: $sort.val(),
+                page: page,
+                limit: limit
+            };
+            var qs = $.param(params);
+
+            api('GET', '/api/maps?' + qs).done(function(res) {
+                if (!res.maps || res.maps.length === 0) {
+                    $results.html('<div class="mapEmpty">No maps found.</div>');
+                    renderPagination(res.total || 0, page, limit);
+                    return;
+                }
+
+                $results.empty();
+                res.maps.forEach(function(map) {
+                    var $card = $('<div class="mapCard">');
+                    var $thumb = $('<div class="mapThumb"><img alt="" style="display:none"><span class="mapThumbPlaceholder">?</span></div>');
+                    var $info = $('<div class="mapInfo">');
+                    $info.append('<div class="mapName">' + escapeHtml(map.name || 'Untitled') + '</div>');
+                    $info.append('<div class="mapMeta">by ' + escapeHtml(map.author || 'Unknown') + '</div>');
+                    $info.append('<div class="mapMeta">ID ' + escapeHtml(map.publicId) + '</div>');
+                    $info.append('<a href="index.html?map=' + encodeURIComponent(map.publicId) + '" class="mapPlay">Play this map</a>');
+                    $card.append($thumb).append($info);
+                    $card.on('click', function(e) {
+                        if (e.target.tagName.toLowerCase() === 'a') return;
+                        window.location.href = 'index.html?map=' + encodeURIComponent(map.publicId);
+                    });
+                    $results.append($card);
+
+                    // Lazy-load the thumbnail image.
+                    api('GET', '/api/maps/' + encodeURIComponent(map.publicId)).done(function detail(detail) {
+                        if (detail.image) {
+                            $thumb.find('img').attr('src', detail.image).show().on('load', function() {
+                                $thumb.find('.mapThumbPlaceholder').hide();
+                            }).on('error', function() {
+                                $thumb.find('img').hide();
+                                $thumb.find('.mapThumbPlaceholder').show();
+                            });
+                        }
+                    });
+                });
+
+                renderPagination(res.total, page, limit);
+            }).fail(function() {
+                $results.html('<div class="mapEmpty">Could not load maps. Make sure the server is running.</div>');
+            });
+        }
+
+        $button.on('click', function() { loadMaps(1); });
+        $input.on('keydown', function(e) { if (e.which === 13) loadMaps(1); });
+
+        // Pre-fill from URL query string.
+        var urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('q')) $input.val(urlParams.get('q'));
+        if (urlParams.get('field')) $field.val(urlParams.get('field'));
+        if (urlParams.get('sort')) $sort.val(urlParams.get('sort'));
+        if (urlParams.get('page')) currentPage = parseInt(urlParams.get('page'), 10) || 1;
+
+        loadMaps(currentPage);
+    });
+    </script>
+</body>
+</html>
