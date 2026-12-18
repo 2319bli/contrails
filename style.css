@@ -1104,6 +1104,12 @@ body.touch .touchPanel { display: block; }
 }
 .mapEditorBox .mapListItem:hover { background: #eef1f4; }
 
+.mapEditorBox .editorLink {
+    color: #25a6a8;
+    font-weight: bold;
+}
+.mapEditorBox .editorLink:hover { text-decoration: underline; }
+
 /* Custom map selector */
 .menu .customMapInput {
     clear: both;

@@ -210,7 +210,7 @@ GUI = new (function() {
                     return;
                 }
             }
-            $start.toggleClass('disabled', Settings.map === 'custom' && !GameMap.localMap);
+            $start.toggleClass('disabled', Settings.map === 'custom');
             $error.text("");
         }
         self.validateTeams = validateTeams;
@@ -234,40 +234,17 @@ GUI = new (function() {
             history.replaceState(history.state, '', url);
         }
 
-        var $localMapFile = $(".localMapFile");
-        $(".loadLocalMap").on('click', function() { $localMapFile.click(); });
-        $localMapFile.on('change', async function() {
-            var file = this.files[0];
-            if (!file) return;
-            var $error = $(".customMapInput .error");
-            try {
-                if (file.size > 1024 * 1024) throw new Error('Choose a map file under 1 MB');
-                var map = JSON.parse(await file.text());
-                if (map?.app !== 'contrails-map' || map.version !== 1 ||
-                    typeof map.image !== 'string' || !map.image.startsWith('data:image/png;base64,') ||
-                    !Array.isArray(map.spawns) || map.spawns.length !== 8 ||
-                    !map.spawns.every(point => point && Number.isFinite(point.cx) && Number.isFinite(point.cy) &&
-                        point.cx >= 0 && point.cx < cwidth && point.cy >= 0 && point.cy < cheight &&
-                        Number.isFinite(point.angle ?? 0))) {
-                    throw new Error('Choose a Contrails map file with eight valid spawn points');
-                }
-                var image = new Image();
-                image.src = map.image;
-                await image.decode();
-                if (image.naturalWidth !== cwidth || image.naturalHeight !== cheight) {
-                    throw new Error('The map must be 1000 by 720 pixels');
-                }
-                if (this.files[0] !== file) return;
-                GameMap.localMap = map;
-                Settings.map = 'custom';
-                Settings.save();
-                setMapQuery();
-                $error.text('');
-                self.onMapOptionChanged(Settings.map);
-            } catch (error) {
-                if (this.files[0] !== file) return;
-                $localMapFile.val('');
-                $error.text(error instanceof SyntaxError ? 'Choose a Contrails map file' : error.message);
+        var $customMap = $('.menu [data-option="map"] > [data-value="custom"]');
+        $customMap.on('keydown', function(event) {
+            if (event.which === 13 || event.which === 32) {
+                $(this).click();
+                return false;
+            }
+        });
+        $('.menu .customMapId').on('keydown', function(event) {
+            if (event.which === 13) {
+                $('.menu .loadCustomMap').click();
+                return false;
             }
         });
         self.onMapOptionChanged(Settings.map);
@@ -307,7 +284,7 @@ GUI = new (function() {
             var hex = Settings.map.split(':')[1];
             $(".menu .radios > [data-value=custom]").addClass("active");
             $(".menu .customMapId").val(hex);
-            $(".menu .customMapInput").show();
+            self.onMapOptionChanged(Settings.map);
             ContrailsApi.request({
                 type: 'GET',
                 url: '/api/maps/' + hex.toUpperCase()
@@ -326,7 +303,7 @@ GUI = new (function() {
             validateTeams();
             $('.menu .radios[data-option="map"] > .active').removeClass("active");
             $(".menu .radios > [data-value=custom]").addClass("active");
-            $(".menu .customMapInput").show();
+            self.onMapOptionChanged(Settings.map);
             $(".menu .customMapId").val(mapHex);
             ContrailsApi.request({
                 type: 'GET',
@@ -341,26 +318,14 @@ GUI = new (function() {
     }
 
     this.onMapOptionChanged = function(value) {
-        if (value === 'custom') {
-            $(".menu .customMapInput").show();
-            var local = GameMap.localMap;
-            if (local) {
-                $(".menu .customMapPreview").attr('src', local.image).show();
-                $(".menu .customMapName").text(typeof local.name === 'string' && local.name ? local.name : 'Custom map');
-                $(".menu .customMapAuthor").empty();
-                $(".menu .customMapMeta").css('display', 'flex');
-            } else {
-                $(".menu .customMapPreview, .menu .customMapMeta").hide();
-            }
-        } else {
-            $(".menu .customMapInput").hide();
-            $(".menu .customMapPreview").hide();
-            $(".menu .customMapMeta").hide();
+        var custom = value === 'custom' || (typeof value === 'string' && value.indexOf('custom:') === 0);
+        $('.menu .customMapInput').toggle(custom);
+        $('.menu [data-option="map"] > [data-value="custom"]').attr('aria-expanded', String(custom));
+        if (!custom || value === 'custom') {
+            $('.menu .customMapPreview, .menu .customMapMeta').hide();
         }
         self.validateTeams();
     }
-
-
 
     this.initTouchPanels = function() {
         
