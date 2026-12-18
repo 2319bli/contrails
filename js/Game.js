@@ -231,6 +231,19 @@ Game = new (function() {
             self.onResize();
         });
 
+        // An editor playtest is an in-memory snapshot in a same-origin frame.
+        // Skip menu initialisation so these temporary settings are never saved.
+        if (window.frameElement && window.frameElement.playtestMap) {
+            GameMap.playtestMap = window.frameElement.playtestMap;
+            Settings.players = 2;
+            Settings.aiPlayers = [false, true];
+            Settings.mode = "classic";
+            GUI.enableTouchInterface(Settings.touch);
+            $(".sidebar .exit").text("Back to editor");
+            self.startGame();
+            return;
+        }
+
         GUI.initMenu ();
 
         GUI.enableTouchInterface(Settings.touch);
@@ -415,6 +428,12 @@ Game = new (function() {
 
 
     this.quitGame = function() {
+        if (GameMap.playtestMap) {
+            Music.setMode(null);
+            self.quit = true;
+            window.frameElement.closest("dialog").close();
+            return;
+        }
         self.state = "menu";
         Music.setMode('menu');
         $("body").addClass("menuActive").removeClass('teamMode');

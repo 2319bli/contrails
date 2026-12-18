@@ -15,8 +15,12 @@ $(function() {
     var brushSizes = [4, 10, 20, 40];
     var isDrawing = false;
     var spawns = [];
-    var mapId = null;
-    var publicId = null;
+    // History states of the same document share its name and cloud identity.
+    var currentMap = { id: null, publicId: null, name: '' };
+    var draftKey = 'contrails.editorDraft';
+    var draftTimer, messageTimer;
+    var rotateMode = false;
+    var activePointer = null;
     var uploadPending = false;
     var imageLoading = false;
     var mapVersion = 0;
@@ -32,6 +36,7 @@ $(function() {
     var moveState = 'idle';    // 'idle' | 'selecting' | 'dragging'
     var moveOffset = { x: 0, y: 0 };
     var selectionImage = null;
+    var movingSpawns = [];
 
     // Shape-tool state ('line' | 'rect' | 'ellipse').
     var shapeAnchor = null;
@@ -66,8 +71,9 @@ $(function() {
         ctx.clearRect(0, 0, W, H);
         wallCtx.clearRect(0, 0, W, H);
         spawns = [];
-        mapId = null;
-        publicId = null;
+        currentMap = { id: null, publicId: null, name: '' };
+        $modal.find('.mapName').val('');
+        EditorView.reset();
         imageLoading = false;
         mapVersion++;
         updatePublishedLink();
@@ -80,11 +86,21 @@ $(function() {
         updateCounters();
     }
 
+    // Keep labels legible at fit-to-screen zoom without changing map coordinates.
+    var markerScale = 1;
+    new ResizeObserver(function(entries) {
+        markerScale = clamp(W / entries[0].contentRect.width, 1, 4);
+        composite();
+    }).observe(canvas);
+
     function drawSpawnMarker(cx, cy, number, angle) {
         var rad = (angle || 0) * 0.0174532925;
         var dx = Math.sin(rad), dy = -Math.cos(rad);
         ctx.save();
         ctx.globalCompositeOperation = 'source-over';
+        ctx.translate(cx, cy);
+        ctx.scale(markerScale, markerScale);
+        ctx.translate(-cx, -cy);
         // Direction arrow (angle 0 = up, matching the in-game steering convention).
         ctx.beginPath();
         ctx.moveTo(cx + dx * 6, cy + dy * 6);
@@ -95,12 +111,12 @@ $(function() {
         ctx.stroke();
         ctx.beginPath();
         ctx.arc(cx + dx * 17, cy + dy * 17, 3, 0, Math.PI * 2);
-        ctx.fillStyle = '#25a6a8';
+        ctx.fillStyle = '#178386';
         ctx.fill();
         // Numbered marker.
         ctx.beginPath();
         ctx.arc(cx, cy, 8, 0, Math.PI * 2);
-        ctx.fillStyle = '#25a6a8';
+        ctx.fillStyle = '#178386';
         ctx.fill();
         ctx.strokeStyle = '#fff';
         ctx.lineWidth = 2;
@@ -198,15 +214,17 @@ $(function() {
         return {
             image: wallCtx.getImageData(0, 0, W, H),
             spawns: spawns.map(function(s) { return { cx: s.cx, cy: s.cy, angle: s.angle || 0 }; }),
-            mapId: mapId,
-            publicId: publicId
+            map: currentMap
         };
     }
 
     function restoreHistoryState(state) {
         spawns = state.spawns.map(function(s) { return { cx: s.cx, cy: s.cy, angle: s.angle || 0 }; });
-        mapId = state.mapId;
-        publicId = state.publicId;
+        currentMap = state.map;
+        $modal.find('.mapName').val(currentMap.name);
+        selection = null;
+        updatePublishedLink();
+        scheduleDraft();
         wallCtx.putImageData(state.image, 0, 0);
         composite();
         updateCounters();
@@ -214,6 +232,7 @@ $(function() {
     }
 
     function pushHistory() {
+        if (history.length) scheduleDraft();
         if (historyIndex < history.length - 1) {
             history = history.slice(0, historyIndex + 1);
         }
@@ -227,14 +246,14 @@ $(function() {
     }
 
     function undo() {
-        if (historyIndex > 0) {
+        if (!imageLoading && activePointer === null && historyIndex > 0) {
             historyIndex--;
             restoreHistoryState(history[historyIndex]);
         }
     }
 
     function redo() {
-        if (historyIndex < history.length - 1) {
+        if (!imageLoading && activePointer === null && historyIndex < history.length - 1) {
             historyIndex++;
             restoreHistoryState(history[historyIndex]);
         }
@@ -260,7 +279,7 @@ $(function() {
     function drawGrid() {
         if (!gridOn) return;
         ctx.save();
-        ctx.strokeStyle = 'rgba(46, 52, 64, 0.10)';
+        ctx.strokeStyle = document.documentElement.dataset.theme === 'dark' ? 'rgba(255,255,255,.24)' : 'rgba(46,52,64,.18)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         for (var x = gridSize; x < W; x += gridSize) {
@@ -278,11 +297,11 @@ $(function() {
     function drawSelectionOverlay() {
         if (!selection) return;
         ctx.save();
-        ctx.strokeStyle = '#fff';
+        ctx.strokeStyle = '#18888b';
         ctx.lineWidth = 2;
         ctx.setLineDash([6, 4]);
         ctx.strokeRect(selection.x, selection.y, selection.w, selection.h);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+        ctx.fillStyle = 'rgba(37, 166, 168, 0.12)';
         ctx.fillRect(selection.x, selection.y, selection.w, selection.h);
         ctx.restore();
     }
@@ -397,8 +416,8 @@ $(function() {
         var scaleX = canvas.width / rect.width;
         var scaleY = canvas.height / rect.height;
         return {
-            x: (evt.clientX - rect.left) * scaleX,
-            y: (evt.clientY - rect.top) * scaleY
+            x: clamp((evt.clientX - rect.left) * scaleX, 0, W),
+            y: clamp((evt.clientY - rect.top) * scaleY, 0, H)
         };
     }
 
@@ -438,7 +457,7 @@ $(function() {
         for (var i = spawns.length - 1; i >= 0; i--) {
             var dx = spawns[i].cx - x;
             var dy = spawns[i].cy - y;
-            if (dx * dx + dy * dy <= 100) {
+            if (dx * dx + dy * dy <= 100 * markerScale * markerScale) {
                 return spawns[i];
             }
         }
@@ -446,25 +465,35 @@ $(function() {
     }
 
     function addSpawn(cx, cy) {
-        if (spawns.length >= 8) return false;
+        if (spawns.length >= 8) {
+            notice('All 8 spawn points are placed. Drag one to move it.');
+            return false;
+        }
+        cx = clamp(cx, 0, W - 1);
+        cy = clamp(cy, 0, H - 1);
         if (isWallPixel(cx, cy)) {
-            $('#mapEditorModal .editorError').text('Spawn points cannot be placed inside walls');
+            notice('Spawn points cannot be placed inside walls', true);
             return false;
         }
         // Default the heading toward the centre of the map (angle 0 = up).
         var angle = Math.round(Math.atan2(W / 2 - cx, -(H / 2 - cy)) / 0.0174532925);
         angle = ((angle % 360) + 360) % 360;
         spawns.push({ cx: cx, cy: cy, angle: angle });
-        $('#mapEditorModal .editorError').text('');
+        notice('');
         composite();
         updateCounters();
         return true;
     }
 
     function updateCounters() {
-        $('#mapEditorModal .spawnCount').text(spawns.length + '/8');
-        $('#mapEditorModal .save').prop('disabled', uploadPending || imageLoading);
-        $('#mapEditorModal .publish').prop('disabled', uploadPending || imageLoading || spawns.length !== 8);
+        var busy = uploadPending || imageLoading;
+        var ready = spawns.length === 8;
+        $modal.find('.spawnCount').text(spawns.length + '/8');
+        $modal.find('.spawnStatus').toggleClass('ready', ready);
+        $modal.find('.save').prop('disabled', busy);
+        $modal.find('.publish').prop('disabled', busy || !ready)
+            .attr('title', ready ? (currentMap.publicId ? 'Update the published map' : 'Publish this map') : 'Place 8 spawn points to publish');
+        $modal.find('.playtest,.download').prop('disabled', imageLoading);
     }
 
     function updateDuplicateButton() {
@@ -501,92 +530,134 @@ $(function() {
         return wallCanvas.toDataURL('image/png');
     }
 
+    function notice(message, error, signIn) {
+        clearTimeout(messageTimer);
+        $modal.find('.editorSuccess').text(error ? '' : message);
+        $modal.find('.editorError').text(error ? message : '');
+        $modal.find('.mapSignIn').prop('hidden', !signIn);
+        if (message && !signIn) messageTimer = setTimeout(function() { notice(''); }, 3600);
+    }
+
+    // A single recovery copy for reloads and the round trip through login.
+    // Never upload a work-in-progress when the player is only drawing.
+    function storeDraft() {
+        if (!draftTimer) return;
+        // A dragged selection is temporarily cut out of the wall bitmap.
+        if (moveState === 'dragging') return;
+        clearTimeout(draftTimer);
+        draftTimer = null;
+        try {
+            var draft = exportMapData();
+            draft.id = currentMap.id;
+            draft.publicId = currentMap.publicId;
+            sessionStorage.setItem(draftKey, JSON.stringify(draft));
+            $modal.find('.draftStatus').text('Saved in this tab');
+        } catch (err) {
+            $modal.find('.draftStatus').text('Autosave unavailable');
+            notice('Autosave unavailable. Download a copy from File.', true);
+        }
+    }
+
+    function scheduleDraft() {
+        clearTimeout(draftTimer);
+        $modal.find('.draftStatus').text('Saving…');
+        draftTimer = setTimeout(storeDraft, 350);
+    }
+
+    window.addEventListener('pagehide', storeDraft);
+    window.addEventListener('pageshow', function(event) {
+        // A logout in this tab clears account drafts, including cached history.
+        if (event.persisted && currentMap.id && !sessionStorage.getItem(draftKey)) location.reload();
+    });
+    $modal.find('.mapName').on('input', function() {
+        currentMap.name = this.value;
+        scheduleDraft();
+    }).on('keydown', function(e) {
+        if (e.key === 'Enter' || e.which === 13) this.blur();
+    });
+
     function loadMap(id, name, imageDataUrl, spawnList, pubId) {
-        mapVersion++;
-        var loadingVersion = mapVersion;
-        imageLoading = !!imageDataUrl;
-        mapId = id || null;
-        publicId = pubId || null;
-        updatePublishedLink();
-        $('#mapEditorModal .mapName').val(name || '');
-        spawns = spawnList ? spawnList.map(function(s) {
-            return { cx: s.cx, cy: s.cy, angle: s.angle || 0 };
-        }) : [];
-        selection = null;
-        moveState = 'idle';
-        selectionImage = null;
-        shapeAnchor = null;
-        shapePos = null;
-        spawnDrag = null;
-        wallCtx.clearRect(0, 0, W, H);
-        if (imageDataUrl) {
-            updateCounters();
-            var img = new Image();
-            img.onload = function() {
-                if (loadingVersion !== mapVersion) return;
-                imageLoading = false;
-                wallCtx.drawImage(img, 0, 0);
-                composite();
-                updateCounters();
-                pushHistory();
-            };
-            img.onerror = function() {
-                if (loadingVersion !== mapVersion) return;
-                clearCanvas();
-                $('#mapEditorModal .editorError').text('Could not open the map image');
-            };
-            img.src = imageDataUrl;
-        } else {
+        var version = ++mapVersion;
+        function commit(img) {
+            if (version !== mapVersion) return;
+            imageLoading = false;
+            currentMap = { id: id || null, name: name || '', publicId: pubId || null };
+            $modal.find('.mapName').val(currentMap.name);
+            updatePublishedLink();
+            spawns = (spawnList || []).map(function(s) {
+                return { cx: s.cx, cy: s.cy, angle: s.angle || 0 };
+            });
+            selection = selectionImage = shapeAnchor = shapePos = spawnDrag = null;
+            moveState = 'idle';
+            wallCtx.clearRect(0, 0, W, H);
+            if (img) wallCtx.drawImage(img, 0, 0);
+            EditorView.reset();
             composite();
             updateCounters();
             pushHistory();
         }
+        if (!imageDataUrl) return commit(null);
+        // Decode first so a corrupt file cannot wipe the open map.
+        imageLoading = true;
+        updateCounters();
+        var img = new Image();
+        img.onload = function() { commit(img); };
+        img.onerror = function() {
+            if (version !== mapVersion) return;
+            imageLoading = false;
+            updateCounters();
+            notice('Could not open the map image', true);
+        };
+        img.src = imageDataUrl;
     }
 
     function updatePublishedLink() {
-        var $link = $('#mapEditorModal .publishedMapLink').prop('hidden', !publicId);
-        if (publicId) $link.attr('href', 'index.html?map=' + encodeURIComponent(publicId));
-        else $link.removeAttr('href');
+        var code = currentMap.publicId;
+        var $link = $modal.find('.publishedMapLink').prop('hidden', !code);
+        if (code) $link.attr('href', 'index.html?map=' + encodeURIComponent(code)).text(code);
+        else $link.removeAttr('href').empty();
+        $modal.find('.save span').text(code ? 'Save copy' : 'Save');
+        $modal.find('.save').attr('title', code ? 'Save as a new private draft' : 'Save to account');
+        $modal.find('.publish span').text(code ? 'Update' : 'Publish');
     }
 
     function saveMap(publish) {
         if (uploadPending || imageLoading) return;
-        var name = $('#mapEditorModal .mapName').val().trim();
+        var name = $modal.find('.mapName').val().trim();
         if (!name) {
-            $('#mapEditorModal .editorError').text('Please enter a map name');
+            notice('Give your map a name first', true);
+            $modal.find('.mapName').focus();
             return;
         }
         if (publish && spawns.length !== 8) {
-            $('#mapEditorModal .editorError').text('You need exactly 8 spawn points to publish');
+            notice('Place 8 spawn points to publish', true);
             return;
         }
 
-        var payload = {
-            id: mapId,
-            name: name,
-            image: getMapImage(),
-            spawns: spawns
-        };
-
-        var endpoint = publish ? '/api/maps/publish' : '/api/maps/save';
-        var uploadingVersion = mapVersion;
+        // Saving an existing public ID updates the live map on the server.
+        // Only the explicit Publish/Update action may do that.
+        var target = currentMap;
+        var copy = !publish && !!target.publicId;
+        var payload = { id: copy ? null : target.id, name: name, image: getMapImage(), spawns: spawns };
         uploadPending = true;
         updateCounters();
-        api('POST', endpoint, payload)
+        api('POST', publish ? '/api/maps/publish' : '/api/maps/save', payload)
             .done(function(res) {
-                if (uploadingVersion === mapVersion) {
-                    mapId = res.map.id;
-                    if (res.publicId) publicId = res.publicId;
-                    updatePublishedLink();
-                    $('#mapEditorModal .editorError').text('');
-                    $('#mapEditorModal .editorSuccess').text(publish ? 'Published! ID: ' + publicId : 'Saved to your account');
+                if (target !== currentMap) return;
+                if (copy) {
+                    currentMap = { id: res.map.id, name: currentMap.name, publicId: null };
+                    pushHistory();
+                } else {
+                    currentMap.id = res.map.id;
+                    if (res.publicId) currentMap.publicId = res.publicId;
                 }
-                loadUserMaps();
+                updatePublishedLink();
+                scheduleDraft();
+                notice(publish ? 'Published · ' + currentMap.publicId : 'Saved to your account');
             })
             .fail(function(xhr) {
-                var err = xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : 'Save failed';
-                if (xhr.status === 401) $('#mapEditorModal .mapSignIn').prop('hidden', false);
-                $('#mapEditorModal .editorError').text(err);
+                if (xhr.status === 401) return notice('Log in to save or publish.', true, true);
+                notice(xhr.responseJSON && xhr.responseJSON.error || 'Save failed', true);
             })
             .always(function() {
                 uploadPending = false;
@@ -619,7 +690,7 @@ $(function() {
             URL.revokeObjectURL(a.href);
             a.remove();
         }, 100);
-        $('#mapEditorModal .editorSuccess').text('Downloaded ' + name + '.json');
+        notice('Downloaded ' + name + '.json');
     }
 
     function importMapData(data) {
@@ -629,8 +700,8 @@ $(function() {
         }
         var sp = Array.isArray(data.spawns) ? data.spawns.slice(0, 8).map(function(s) {
             return {
-                cx: clamp(+s.cx || 0, 0, W),
-                cy: clamp(+s.cy || 0, 0, H),
+                cx: clamp(+s.cx || 0, 0, W - 1),
+                cy: clamp(+s.cy || 0, 0, H - 1),
                 angle: +s.angle || 0
             };
         }) : [];
@@ -642,91 +713,123 @@ $(function() {
         reader.onload = function() {
             try {
                 importMapData(JSON.parse(reader.result));
-                $('#mapEditorModal .editorError').text('');
-                $('#mapEditorModal .editorSuccess').text('Loaded map from file');
+                notice('Loaded map from file');
             } catch (err) {
-                $('#mapEditorModal .editorError').text('Could not load file: ' + err.message);
+                notice('Could not load file. ' + err.message, true);
             }
         };
         reader.onerror = function() {
-            $('#mapEditorModal .editorError').text('Could not read file');
+            notice('Could not read file', true);
         };
         reader.readAsText(file);
     }
 
-    function loadUserMaps() {
-        api('GET', '/api/maps/mine')
-            .done(function(res) {
-                $('#mapEditorModal .mapSignIn').prop('hidden', true);
-                var $list = $('#mapEditorModal .mapList').empty();
-                res.maps.forEach(function(m) {
-                    var label = (m.name || 'Untitled') + (m.published ? ' (' + m.public_id + ')' : ' [draft]');
-                    var $item = $('<div class="mapListItem">').text(label);
-                    $item.on('click', function() {
-                        var endpoint = ContrailsApi.isCloud ? '/api/maps/mine/' + m.id : '/api/maps/' + (m.public_id || m.id);
-                        api('GET', endpoint)
-                            .done(function(mapRes) {
-                                loadMap(mapRes.id || m.id, mapRes.name, mapRes.image, mapRes.spawns, mapRes.publicId);
-                            })
-                            .fail(function() {
-                                $('#mapEditorModal .editorError').text('Could not load map');
-                            });
-                    });
-                    $list.append($item);
+    // Fetch previews only as the corresponding cards scroll into the dialog.
+    var library = $modal.find('.library')[0];
+    var previews = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+            if (!entry.isIntersecting) return;
+            previews.unobserve(entry.target);
+            $(entry.target).trigger('preview');
+        });
+    }, { root: library });
+
+    function addMapCard(m) {
+        var $item = $('<button class="mapListItem">').prop('disabled', true);
+        var $image = $('<img alt="">').appendTo($item);
+        $('<strong>').text(m.name || 'Untitled map').appendTo($item);
+        var $status = $('<small>').text(m.published ? 'Published · ' + m.public_id : 'Draft').appendTo($item);
+        $item.one('preview', function() {
+            var path = ContrailsApi.isCloud ? '/api/maps/mine/' + m.id : '/api/maps/' + (m.public_id || m.id);
+            api('GET', path).done(function(map) {
+                $image.attr('src', map.image);
+                $item.prop('disabled', false).on('click', function() {
+                    library.close();
+                    loadMap(m.id, map.name, map.image, map.spawns, map.publicId);
                 });
-            })
-            .fail(function(xhr) {
-                var $list = $('#mapEditorModal .mapList').empty();
-                $('#mapEditorModal .mapSignIn').prop('hidden', xhr.status !== 401);
-                if (xhr.status !== 401) $list.text('Could not load your saved maps');
+            }).fail(function() {
+                $status.text('Could not load map');
             });
+        });
+        $modal.find('.mapList').append($item);
+        previews.observe($item[0]);
     }
+
+    var libraryRequest;
+    $modal.find('.myMaps').on('click', function() {
+        var $status = $modal.find('.libraryStatus').text('Loading maps…');
+        $modal.find('.libraryLogin').prop('hidden', true);
+        notice('');
+        library.showModal();
+        libraryRequest = api('GET', '/api/maps/mine').done(function(res) {
+            $status.text(res.maps.length ? '' : 'Your saved maps will appear here.');
+            res.maps.forEach(addMapCard);
+        }).fail(function(xhr) {
+            $status.text(xhr.status === 401 ? '' : 'Could not load your saved maps');
+            $modal.find('.libraryLogin').prop('hidden', xhr.status !== 401);
+        });
+    });
+    library.addEventListener('close', function() {
+        if (libraryRequest) libraryRequest.abort();
+        previews.disconnect();
+        $modal.find('.mapList').empty();
+    });
+
+    $modal.find('.playtest').on('click', function() {
+        if (spawns.length < 2) {
+            setTool('spawn');
+            notice('Place at least 2 spawn points to play against the AI', true);
+            return;
+        }
+        notice('');
+        EditorView.playtest(exportMapData());
+    });
 
     // Tool selection -------------------------------------------------------
 
     function setTool(tool) {
-        currentTool = tool;
-        if (tool === 'pink' || tool === 'grey' || tool === 'brush') {
-            lastColorTool = lastColorTool || 'pink';
+        if (activePointer !== null) return;
+        if (tool === 'pink' || tool === 'grey') {
+            setColor(tool);
+            tool = 'brush';
         }
-        $('#mapEditorModal .tool').removeClass('active');
-        $('#mapEditorModal .tool[data-tool="' + tool + '"]').addClass('active');
-        shapeAnchor = null;
-        shapePos = null;
-        spawnDrag = null;
+        currentTool = tool;
+        var $tool = $modal.find('.tool').removeClass('active').attr('aria-pressed', 'false')
+            .filter('[data-tool="' + tool + '"]').addClass('active').attr('aria-pressed', 'true');
+        $modal.find('.toolName').text($tool.attr('aria-label') || 'Brush');
+        $modal.find('.brushSizes').prop('hidden', !isBrushTool(tool) && tool !== 'line');
+        $modal.find('.wallColors').prop('hidden', tool !== 'brush' && tool !== 'fill' && !isShapeTool(tool));
+        $modal.find('.duplicate').prop('hidden', tool !== 'move');
+        $modal.find('.rotate').prop('hidden', tool !== 'spawn').attr('aria-pressed', 'false');
+        rotateMode = false;
+        var hints = {
+            spawn: 'Drag to move · Shift-click to rotate · Click to remove',
+            move: 'Drag to select, then drag inside to move',
+            pan: 'Zoom in, then drag the map'
+        };
+        $modal.find('.toolHint').text(hints[tool] || '');
+        EditorView.setPanTool(tool === 'pan');
+        shapeAnchor = shapePos = spawnDrag = null;
         if (tool !== 'move') {
-            selection = null;
+            selection = selectionImage = null;
             moveState = 'idle';
-            selectionImage = null;
         }
         composite();
     }
 
-    $('#mapEditorModal .tool').on('click', function() {
-        setTool($(this).data('tool'));
+    $modal.find('.tool').on('click', function() { setTool($(this).data('tool')); });
+    $modal.find('.spawnStatus').on('click', function() { setTool('spawn'); });
+    $modal.find('.rotate').on('click', function() {
+        rotateMode = !rotateMode;
+        $(this).attr('aria-pressed', String(rotateMode));
     });
 
     function setColor(color) {
         lastColorTool = color;
-        $('#mapEditorModal .colorSelected').css({ background: colors[color], borderColor: colors[color] });
-        $('#mapEditorModal .colorOptions').removeClass('open');
+        $modal.find('.colorOption').attr('aria-pressed', 'false')
+            .filter('[data-color="' + color + '"]').attr('aria-pressed', 'true');
     }
-
-    $('#mapEditorModal .colorSelected').on('click', function(e) {
-        e.stopPropagation();
-        $('#mapEditorModal .colorOptions').toggleClass('open');
-    });
-
-    $('#mapEditorModal .colorOption').on('click', function(e) {
-        e.stopPropagation();
-        setColor($(this).data('color'));
-    });
-
-    $(document).on('click', function() {
-        $('#mapEditorModal .colorOptions').removeClass('open');
-    });
-
-    setColor('pink');
+    $modal.find('.colorOption').on('click', function() { setColor($(this).data('color')); });
 
     // Flood fill -----------------------------------------------------------
 
@@ -784,8 +887,13 @@ $(function() {
 
     // Canvas interactions --------------------------------------------------
 
-    $canvas.on('mousedown', function(e) {
+    canvas.addEventListener('pointerdown', function(e) {
+        if (imageLoading || !e.isPrimary || e.button !== 0 || activePointer !== null) return;
         e.preventDefault();
+        notice('');
+        document.activeElement.blur();
+        activePointer = e.pointerId;
+        canvas.setPointerCapture(activePointer);
         var pos = getMousePos(e);
         isDrawing = true;
 
@@ -802,11 +910,9 @@ $(function() {
                     // Remove the original pixels so they don't show under the dragged copy.
                     wallCtx.clearRect(r.x, r.y, r.w, r.h);
                     // Remember spawn points inside the selection so they move with it.
-                    var list = spawnsInSelection();
-                    for (var i = 0; i < list.length; i++) {
-                        list[i]._origCx = list[i].cx;
-                        list[i]._origCy = list[i].cy;
-                    }
+                    movingSpawns = spawnsInSelection().map(function(s) {
+                        return { spawn: s, x: s.cx - r.x, y: s.cy - r.y };
+                    });
                     composite();
                     return;
                 }
@@ -823,7 +929,7 @@ $(function() {
             isDrawing = false;
             var hit = findSpawnAt(pos.x, pos.y);
             if (hit) {
-                if (e.shiftKey) {
+                if (e.shiftKey || rotateMode) {
                     // Shift-click rotates the spawn heading in 45° steps.
                     hit.angle = (((hit.angle || 0) + 45) % 360 + 360) % 360;
                     composite();
@@ -861,13 +967,14 @@ $(function() {
 
     var lastX, lastY;
 
-    $canvas.on('mousemove', function(e) {
+    canvas.addEventListener('pointermove', function(e) {
+        if (!e.isPrimary || (activePointer !== null && activePointer !== e.pointerId)) return;
         var pos = getMousePos(e);
 
         if (spawnDrag) {
             var p = maybeSnap(pos);
-            spawnDrag.s.cx = clamp(p.x, 0, W);
-            spawnDrag.s.cy = clamp(p.y, 0, H);
+            spawnDrag.s.cx = clamp(p.x, 0, W - 1);
+            spawnDrag.s.cy = clamp(p.y, 0, H - 1);
             if (Math.abs(p.x - spawnDrag.startX) + Math.abs(p.y - spawnDrag.startY) > 2) {
                 spawnDrag.moved = true;
             }
@@ -883,15 +990,12 @@ $(function() {
             } else if (moveState === 'dragging' && selection && selectionImage) {
                 var nx = clamp(pos.x - moveOffset.x, 0, W - selection.w);
                 var ny = clamp(pos.y - moveOffset.y, 0, H - selection.h);
-                var dx = nx - selection.x;
-                var dy = ny - selection.y;
                 selection.x = nx;
                 selection.y = ny;
-                var list = spawnsInSelection();
-                for (var i = 0; i < list.length; i++) {
-                    list[i].cx = list[i]._origCx + dx;
-                    list[i].cy = list[i]._origCy + dy;
-                }
+                movingSpawns.forEach(function(point) {
+                    point.spawn.cx = clamp(nx + point.x, 0, W - 1);
+                    point.spawn.cy = clamp(ny + point.y, 0, H - 1);
+                });
                 composite();
                 ctx.save();
                 ctx.globalAlpha = 0.75;
@@ -964,11 +1068,7 @@ $(function() {
             } else if (moveState === 'dragging') {
                 if (selection && selectionImage) {
                     wallCtx.putImageData(selectionImage, selection.x, selection.y);
-                    var list = spawnsInSelection();
-                    for (var i = 0; i < list.length; i++) {
-                        delete list[i]._origCx;
-                        delete list[i]._origCy;
-                    }
+                    movingSpawns = [];
                     selectionImage = null;
                     pushHistory();
                 }
@@ -994,8 +1094,17 @@ $(function() {
         if (isLeave) composite(); // clear the hover ring
     }
 
-    $canvas.on('mouseup', function() { finishInteraction(false); });
-    $canvas.on('mouseleave', function() { finishInteraction(true); });
+    function releasePointer(e) {
+        if (activePointer !== e.pointerId) return;
+        activePointer = null;
+        finishInteraction(e.type !== 'pointerup');
+    }
+    canvas.addEventListener('pointerup', releasePointer);
+    canvas.addEventListener('pointercancel', releasePointer);
+    canvas.addEventListener('lostpointercapture', releasePointer);
+    canvas.addEventListener('pointerleave', function() {
+        if (activePointer === null) composite();
+    });
 
     // Buttons & option toggles ----------------------------------------------
 
@@ -1020,8 +1129,8 @@ $(function() {
         size = parseInt(size, 10);
         if (brushSizes.indexOf(size) === -1) return;
         brushSize = size;
-        $('#mapEditorModal .brushSize').removeClass('active');
-        $('#mapEditorModal .brushSize[data-size="' + size + '"]').addClass('active');
+        $modal.find('.brushSize').removeClass('active').attr('aria-pressed', 'false')
+            .filter('[data-size="' + size + '"]').addClass('active').attr('aria-pressed', 'true');
     }
 
     function cycleBrush(dir) {
@@ -1037,23 +1146,21 @@ $(function() {
     function setMirror(mode) {
         if (['off', 'h', 'v', 'both'].indexOf(mode) === -1) return;
         mirrorMode = mode;
-        $('#mapEditorModal .mirrorBtn').removeClass('active');
-        $('#mapEditorModal .mirrorBtn[data-mirror="' + mode + '"]').addClass('active');
+        $modal.find('.mirrorControl select').val(mode);
+        $modal.find('.mirrorControl').toggleClass('active', mode !== 'off');
     }
 
-    $('#mapEditorModal .mirrorBtn').on('click', function() {
-        setMirror($(this).data('mirror'));
-    });
+    $modal.find('.mirrorControl select').on('change', function() { setMirror(this.value); });
 
     function setGrid(on) {
         gridOn = !!on;
-        $('#mapEditorModal .gridToggle').toggleClass('active', gridOn);
+        $modal.find('.gridToggle').attr('aria-pressed', String(gridOn));
         composite();
     }
 
     function setSnap(on) {
         snapOn = !!on;
-        $('#mapEditorModal .snapToggle').toggleClass('active', snapOn);
+        $modal.find('.snapToggle').attr('aria-pressed', String(snapOn));
     }
 
     $('#mapEditorModal .gridToggle').on('click', function() { setGrid(!gridOn); });
@@ -1062,6 +1169,10 @@ $(function() {
     // Keyboard shortcuts -----------------------------------------------------
 
     var toolKeys = {
+        66: 'brush',   // B
+        70: 'fill',    // F
+        73: 'iceberg', // I
+        72: 'pan',     // H
         80: 'pink',    // P
         71: 'grey',    // G
         69: 'erase',   // E
@@ -1074,7 +1185,8 @@ $(function() {
 
     $(document).on('keydown', function(e) {
         var tag = e.target.tagName.toLowerCase();
-        if (tag === 'input' || tag === 'textarea' || e.target.isContentEditable) return;
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable ||
+                activePointer !== null || document.querySelector('dialog[open]')) return;
         if (e.ctrlKey || e.metaKey) {
             if (e.which === 90) {           // Ctrl+Z / Ctrl+Shift+Z
                 e.preventDefault();
@@ -1096,10 +1208,19 @@ $(function() {
         }
     });
 
-    loadUserMaps();
-
-    // Record the initial blank state.
+    setTool('brush');
+    setColor('pink');
+    setBrushSize(10);
+    updateCounters();
     pushHistory();
+    try {
+        var draft = JSON.parse(sessionStorage.getItem(draftKey));
+        if (draft && draft.app === 'contrails-map' && /^data:image\/png;base64,/.test(draft.image)) {
+            loadMap(draft.id, draft.name, draft.image, draft.spawns, draft.publicId);
+        }
+    } catch (err) {
+        notice('Could not restore the draft from this tab', true);
+    }
 
     // Expose helpers for the game client and tests.
     window.MapEditor = {
