@@ -19,7 +19,12 @@ $(function() {
     var currentMap = { id: null, publicId: null, name: '' };
     var draftKey = 'contrails.editorDraft';
     var draftTimer, messageTimer;
-    var rotateMode = false;
+    var selectedSpawn = 0;
+    var headingPreview = null;
+    var arrowLength = 28;
+    var picker = $modal.find('.spawnPicker')[0];
+    var angleInput = $modal.find('.spawnAngle')[0];
+    var compass = $modal.find('.angleField svg')[0];
     var activePointer = null;
     var uploadPending = false;
     var imageLoading = false;
@@ -43,7 +48,7 @@ $(function() {
     var shapePos = null;
 
     // Spawn dragging state.
-    var spawnDrag = null;      // { s, origCx, origCy, startX, startY, moved }
+    var spawnDrag = null;      // Move a number, aim an arrow, or place and aim in one gesture.
 
     var colors = {
         pink: '#E49',
@@ -94,28 +99,42 @@ $(function() {
     }).observe(canvas);
 
     function drawSpawnMarker(cx, cy, number, angle) {
-        var rad = (angle || 0) * 0.0174532925;
-        var dx = Math.sin(rad), dy = -Math.cos(rad);
+        var editing = currentTool === 'spawn';
+        var selected = editing && number === selectedSpawn + 1;
+        if (selected && headingPreview !== null) angle = headingPreview;
+        var length = editing ? arrowLength : 18;
         ctx.save();
-        ctx.globalCompositeOperation = 'source-over';
         ctx.translate(cx, cy);
         ctx.scale(markerScale, markerScale);
-        ctx.translate(-cx, -cy);
-        // Direction arrow (angle 0 = up, matching the in-game steering convention).
+        ctx.save();
+        ctx.rotate(angle * Math.PI / 180);
+        // The tip is also the drag handle. A white outline keeps it visible on walls.
         ctx.beginPath();
-        ctx.moveTo(cx + dx * 6, cy + dy * 6);
-        ctx.lineTo(cx + dx * 17, cy + dy * 17);
-        ctx.strokeStyle = 'rgba(37, 166, 168, 0.9)';
-        ctx.lineWidth = 3;
-        ctx.lineCap = 'round';
+        ctx.moveTo(-2, -6);
+        ctx.lineTo(-2, -length + 5);
+        ctx.lineTo(-6, -length + 5);
+        ctx.lineTo(0, -length - 4);
+        ctx.lineTo(6, -length + 5);
+        ctx.lineTo(2, -length + 5);
+        ctx.lineTo(2, -6);
+        ctx.closePath();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2.5;
+        ctx.lineJoin = 'round';
         ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(cx + dx * 17, cy + dy * 17, 3, 0, Math.PI * 2);
-        ctx.fillStyle = '#178386';
+        ctx.fillStyle = selected ? '#116669' : '#178386';
         ctx.fill();
+        ctx.restore();
+        if (selected) {
+            ctx.beginPath();
+            ctx.arc(0, 0, 11, 0, Math.PI * 2);
+            ctx.strokeStyle = '#20b5b8';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
         // Numbered marker.
         ctx.beginPath();
-        ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+        ctx.arc(0, 0, 8, 0, Math.PI * 2);
         ctx.fillStyle = '#178386';
         ctx.fill();
         ctx.strokeStyle = '#fff';
@@ -125,7 +144,7 @@ $(function() {
         ctx.font = 'bold 12px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(number, cx, cy);
+        ctx.fillText(number, 0, 0);
         ctx.restore();
     }
 
@@ -411,14 +430,14 @@ $(function() {
         pushHistory();
     }
 
-    function getMousePos(evt) {
+    function getMousePos(evt, allowOutside) {
         var rect = canvas.getBoundingClientRect();
         var scaleX = canvas.width / rect.width;
         var scaleY = canvas.height / rect.height;
-        return {
-            x: clamp((evt.clientX - rect.left) * scaleX, 0, W),
-            y: clamp((evt.clientY - rect.top) * scaleY, 0, H)
-        };
+        var x = (evt.clientX - rect.left) * scaleX;
+        var y = (evt.clientY - rect.top) * scaleY;
+        // Keep the full pointer vector when aiming outwards near a map edge.
+        return allowOutside ? { x: x, y: y } : { x: clamp(x, 0, W), y: clamp(y, 0, H) };
     }
 
     function isWallPixel(cx, cy) {
@@ -464,6 +483,97 @@ $(function() {
         return null;
     }
 
+    function wrapAngle(degrees) {
+        var result = degrees % 360;
+        return result < 0 ? result + 360 : result;
+    }
+
+    function direction(dx, dy) {
+        // Canvas y increases downwards. Game headings turn clockwise from up.
+        return wrapAngle(Math.round(Math.atan2(dx, -dy) * 180 / Math.PI));
+    }
+
+    function arrowAt(pos) {
+        for (var i = spawns.length - 1; i >= 0; i--) {
+            var s = spawns[i];
+            var rad = s.angle * Math.PI / 180;
+            var x = s.cx + arrowLength * markerScale * Math.sin(rad);
+            var y = s.cy - arrowLength * markerScale * Math.cos(rad);
+            if (Math.hypot(pos.x - x, pos.y - y) <= 12 * markerScale) return s;
+        }
+        return null;
+    }
+
+    function displayAngle(angle) {
+        angleInput.value = angle;
+        compass.style.transform = 'rotate(' + angle + 'deg)';
+    }
+
+    function syncSpawnControls() {
+        selectedSpawn = clamp(selectedSpawn, 0, Math.max(0, spawns.length - 1));
+        var editing = currentTool === 'spawn' && spawns.length > 0;
+        $modal.find('.spawnControls').prop('hidden', !editing);
+        $modal.find('.toolName').prop('hidden', editing);
+        if (currentTool === 'spawn') {
+            $modal.find('.toolHint').text(editing ?
+                'Drag arrow to aim · Drag number to move · Tap number to remove' :
+                'Tap to place or drag to aim');
+        }
+        if (!editing) return;
+        if (picker.length !== spawns.length) {
+            picker.length = 0;
+            spawns.forEach(function(_, i) { picker.add(new Option('Spawn ' + (i + 1), i)); });
+        }
+        picker.selectedIndex = selectedSpawn;
+        if (document.activeElement !== angleInput) displayAngle(spawns[selectedSpawn].angle);
+    }
+
+    function changeHeading(degrees) {
+        var s = spawns[selectedSpawn];
+        headingPreview = null;
+        if (!s) return;
+        var angle = Number.isFinite(degrees) ? wrapAngle(degrees) : s.angle;
+        if (angle !== s.angle) {
+            s.angle = angle;
+            pushHistory();
+        }
+        displayAngle(angle);
+        composite();
+    }
+
+    picker.addEventListener('change', function() {
+        selectedSpawn = picker.selectedIndex;
+        syncSpawnControls();
+        composite();
+    });
+    angleInput.addEventListener('focus', function() { this.select(); });
+    angleInput.addEventListener('input', function() {
+        headingPreview = Number.isFinite(this.valueAsNumber) ? wrapAngle(this.valueAsNumber) : null;
+        compass.style.transform = 'rotate(' + (headingPreview ?? spawns[selectedSpawn].angle) + 'deg)';
+        composite();
+    });
+    angleInput.addEventListener('blur', function() {
+        changeHeading(this.valueAsNumber);
+    });
+    angleInput.addEventListener('keydown', function(e) {
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            var angle = headingPreview ?? spawns[selectedSpawn].angle;
+            headingPreview = wrapAngle(angle + (e.key === 'ArrowUp' ? 1 : -1));
+            displayAngle(headingPreview);
+            composite();
+            return;
+        }
+        if (e.key === 'Escape') {
+            e.stopPropagation();
+            this.value = spawns[selectedSpawn].angle;
+        }
+        if (e.key === 'Escape' || e.key === 'Enter') this.blur();
+    });
+    $modal.find('.rotate').on('click', function() {
+        changeHeading(spawns[selectedSpawn].angle + 45);
+    });
+
     function addSpawn(cx, cy) {
         if (spawns.length >= 8) {
             notice('All 8 spawn points are placed. Drag one to move it.');
@@ -475,9 +585,8 @@ $(function() {
             notice('Spawn points cannot be placed inside walls', true);
             return false;
         }
-        // Default the heading toward the centre of the map (angle 0 = up).
-        var angle = Math.round(Math.atan2(W / 2 - cx, -(H / 2 - cy)) / 0.0174532925);
-        angle = ((angle % 360) + 360) % 360;
+        var angle = direction(W / 2 - cx, H / 2 - cy);
+        selectedSpawn = spawns.length;
         spawns.push({ cx: cx, cy: cy, angle: angle });
         notice('');
         composite();
@@ -486,6 +595,7 @@ $(function() {
     }
 
     function updateCounters() {
+        syncSpawnControls();
         var busy = uploadPending || imageLoading;
         var ready = spawns.length === 8;
         $modal.find('.spawnCount').text(spawns.length + '/8');
@@ -542,8 +652,12 @@ $(function() {
     // Never upload a work-in-progress when the player is only drawing.
     function storeDraft() {
         if (!draftTimer) return;
-        // A dragged selection is temporarily cut out of the wall bitmap.
-        if (moveState === 'dragging') return;
+        // Don't persist a partial gesture while dragging.
+        if (spawnDrag || moveState === 'dragging') {
+            clearTimeout(draftTimer);
+            draftTimer = setTimeout(storeDraft, 350);
+            return;
+        }
         clearTimeout(draftTimer);
         draftTimer = null;
         try {
@@ -564,7 +678,10 @@ $(function() {
         draftTimer = setTimeout(storeDraft, 350);
     }
 
-    window.addEventListener('pagehide', storeDraft);
+    window.addEventListener('pagehide', function() {
+        if (headingPreview !== null) changeHeading(headingPreview);
+        storeDraft();
+    });
     window.addEventListener('pageshow', function(event) {
         // A logout in this tab clears account drafts, including cached history.
         if (event.persisted && currentMap.id && !sessionStorage.getItem(draftKey)) location.reload();
@@ -584,8 +701,9 @@ $(function() {
             currentMap = { id: id || null, name: name || '', publicId: pubId || null };
             $modal.find('.mapName').val(currentMap.name);
             updatePublishedLink();
+            selectedSpawn = 0;
             spawns = (spawnList || []).map(function(s) {
-                return { cx: s.cx, cy: s.cy, angle: s.angle || 0 };
+                return { cx: s.cx, cy: s.cy, angle: Number.isFinite(+s.angle) ? wrapAngle(+s.angle) : 0 };
             });
             selection = selectionImage = shapeAnchor = shapePos = spawnDrag = null;
             moveState = 'idle';
@@ -794,20 +912,19 @@ $(function() {
             tool = 'brush';
         }
         currentTool = tool;
+        canvas.style.cursor = '';
         var $tool = $modal.find('.tool').removeClass('active').attr('aria-pressed', 'false')
             .filter('[data-tool="' + tool + '"]').addClass('active').attr('aria-pressed', 'true');
         $modal.find('.toolName').text($tool.attr('aria-label') || 'Brush');
         $modal.find('.brushSizes').prop('hidden', !isBrushTool(tool) && tool !== 'line');
         $modal.find('.wallColors').prop('hidden', tool !== 'brush' && tool !== 'fill' && !isShapeTool(tool));
         $modal.find('.duplicate').prop('hidden', tool !== 'move');
-        $modal.find('.rotate').prop('hidden', tool !== 'spawn').attr('aria-pressed', 'false');
-        rotateMode = false;
         var hints = {
-            spawn: 'Drag to move · Shift-click to rotate · Click to remove',
             move: 'Drag to select, then drag inside to move',
             pan: 'Zoom in, then drag the map'
         };
         $modal.find('.toolHint').text(hints[tool] || '');
+        syncSpawnControls();
         EditorView.setPanTool(tool === 'pan');
         shapeAnchor = shapePos = spawnDrag = null;
         if (tool !== 'move') {
@@ -819,10 +936,6 @@ $(function() {
 
     $modal.find('.tool').on('click', function() { setTool($(this).data('tool')); });
     $modal.find('.spawnStatus').on('click', function() { setTool('spawn'); });
-    $modal.find('.rotate').on('click', function() {
-        rotateMode = !rotateMode;
-        $(this).attr('aria-pressed', String(rotateMode));
-    });
 
     function setColor(color) {
         lastColorTool = color;
@@ -928,22 +1041,24 @@ $(function() {
         if (currentTool === 'spawn') {
             isDrawing = false;
             var hit = findSpawnAt(pos.x, pos.y);
+            var action = hit ? 'move' : 'aim';
+            if (!hit) hit = arrowAt(pos);
             if (hit) {
-                if (e.shiftKey || rotateMode) {
-                    // Shift-click rotates the spawn heading in 45° steps.
-                    hit.angle = (((hit.angle || 0) + 45) % 360 + 360) % 360;
-                    composite();
-                    pushHistory();
-                } else {
-                    // Start a potential drag; released without moving = delete.
-                    spawnDrag = { s: hit, origCx: hit.cx, origCy: hit.cy, startX: pos.x, startY: pos.y, moved: false };
+                selectedSpawn = spawns.indexOf(hit);
+                syncSpawnControls();
+                if (e.shiftKey) {
+                    changeHeading(hit.angle + 45);
+                    return;
                 }
-                return;
+                composite();
+            } else {
+                var p = maybeSnap(pos);
+                if (!addSpawn(p.x, p.y)) return;
+                action = 'place';
+                hit = spawns[selectedSpawn];
             }
-            var p = maybeSnap(pos);
-            if (addSpawn(p.x, p.y)) {
-                pushHistory();
-            }
+            spawnDrag = { s: hit, action: action, origCx: hit.cx, origCy: hit.cy, angle: hit.angle,
+                startX: pos.x, startY: pos.y, moved: false };
         } else if (isShapeTool(currentTool)) {
             isDrawing = false;
             shapeAnchor = maybeSnap(pos);
@@ -969,16 +1084,25 @@ $(function() {
 
     canvas.addEventListener('pointermove', function(e) {
         if (!e.isPrimary || (activePointer !== null && activePointer !== e.pointerId)) return;
-        var pos = getMousePos(e);
+        var pos = getMousePos(e, spawnDrag && spawnDrag.action !== 'move');
 
         if (spawnDrag) {
-            var p = maybeSnap(pos);
-            spawnDrag.s.cx = clamp(p.x, 0, W - 1);
-            spawnDrag.s.cy = clamp(p.y, 0, H - 1);
-            if (Math.abs(p.x - spawnDrag.startX) + Math.abs(p.y - spawnDrag.startY) > 2) {
-                spawnDrag.moved = true;
+            var drag = spawnDrag;
+            if (!drag.moved && Math.hypot(pos.x - drag.startX, pos.y - drag.startY) < 3 * markerScale) return;
+            drag.moved = true;
+            if (drag.action === 'move') {
+                var p = maybeSnap(pos);
+                drag.s.cx = clamp(p.x, 0, W - 1);
+                drag.s.cy = clamp(p.y, 0, H - 1);
+            } else {
+                drag.s.angle = direction(pos.x - drag.s.cx, pos.y - drag.s.cy);
+                displayAngle(drag.s.angle);
             }
             composite();
+            return;
+        }
+        if (currentTool === 'spawn') {
+            canvas.style.cursor = findSpawnAt(pos.x, pos.y) ? 'move' : arrowAt(pos) ? 'grab' : '';
             return;
         }
 
@@ -1012,7 +1136,7 @@ $(function() {
             return;
         }
 
-        if (!isDrawing || currentTool === 'spawn') {
+        if (!isDrawing) {
             // Idle hover: show the brush outline.
             if (isBrushTool(currentTool)) {
                 composite();
@@ -1031,30 +1155,23 @@ $(function() {
         if (spawnDrag) {
             var d = spawnDrag;
             spawnDrag = null;
-            if (!d.moved) {
-                if (isLeave) {
-                    // Cancelled press: put the spawn back.
-                    d.s.cx = d.origCx;
-                    d.s.cy = d.origCy;
-                    composite();
-                    return;
-                }
-                // Plain click on a spawn removes it.
-                var idx = spawns.indexOf(d.s);
-                if (idx > -1) spawns.splice(idx, 1);
-                composite();
-                updateCounters();
+            if (isLeave) {
+                if (d.action === 'place') spawns.pop();
+                d.s.angle = d.angle;
+                d.s.cx = d.origCx;
+                d.s.cy = d.origCy;
+            } else if (d.action === 'move' && !d.moved) {
+                spawns.splice(spawns.indexOf(d.s), 1);
                 pushHistory();
-            } else {
-                // Don't allow dropping a spawn inside a wall.
-                if (isWallPixel(d.s.cx, d.s.cy)) {
-                    d.s.cx = d.origCx;
-                    d.s.cy = d.origCy;
-                }
-                composite();
-                updateCounters();
+            } else if (d.action === 'move' && isWallPixel(d.s.cx, d.s.cy)) {
+                d.s.cx = d.origCx;
+                d.s.cy = d.origCy;
+            } else if (d.action === 'place' || d.angle !== d.s.angle || d.origCx !== d.s.cx || d.origCy !== d.s.cy) {
+                // Aim and placement form a single undo step, even for a long drag.
                 pushHistory();
             }
+            updateCounters();
+            composite();
             return;
         }
 

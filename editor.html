@@ -16,7 +16,7 @@
     <script src="js/cloud-config.js"></script>
     <script src="js/cloud-api.js"></script>
     <link rel="stylesheet" href="style.css?v=studio-1">
-    <link rel="stylesheet" href="editor.css?v=studio-1">
+    <link rel="stylesheet" href="editor.css?v=spawn-angles-1">
     <link rel="icon" type="image/png" href="img/favicon.png">
 </head>
 <body class="editorPage">
@@ -152,7 +152,17 @@
                     <button class="brushSize" data-size="40" title="40 px" aria-label="40 px"></button>
                 </div>
                 <button class="duplicate" title="Duplicate selection (D)" hidden disabled>Duplicate</button>
-                <button class="rotate" aria-pressed="false" title="Rotate a spawn by 45°" hidden>Rotate</button>
+                <div class="spawnControls" role="group" aria-label="Spawn direction" hidden>
+                    <select class="spawnPicker" aria-label="Choose a spawn point"></select>
+                    <label class="angleField" title="Clockwise from up. 90° points right.">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V3m-7 7 7-7 7 7"/></svg>
+                        <input class="spawnAngle" type="number" inputmode="decimal" step="any" aria-label="Spawn angle in degrees" aria-description="Clockwise from up. 90 degrees points right.">
+                        <span>°</span>
+                    </label>
+                    <button class="rotate" title="Turn this spawn clockwise by 45°" aria-label="Rotate spawn clockwise 45 degrees">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8.2 8.2 0 1 0-.6 6M20 4v6h-6"/></svg>45°
+                    </button>
+                </div>
                 <span class="toolHint"></span>
             </div>
             <div class="options">
@@ -187,6 +197,6 @@
         </dialog>
     </main>
     <script src="js/editor_view.js?v=studio-1"></script>
-    <script src="js/map_editor.js?v=studio-1"></script>
+    <script src="js/map_editor.js?v=spawn-angles-1"></script>
 </body>
 </html>

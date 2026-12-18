@@ -220,7 +220,34 @@ footer.editorBar { border-top: 1px solid var(--border); min-height: 60px; }
 .brushSize[data-size="20"]::before { width: 13px; height: 13px; }
 .brushSize[data-size="40"]::before { width: 19px; height: 19px; }
 .toolHint { font-weight: normal; }
-#mapEditorModal .context :is(.duplicate,.rotate) { border: 1px solid var(--border); }
+#mapEditorModal .context :is(.duplicate,.rotate,.spawnPicker), .angleField {
+    border: 1px solid var(--border);
+}
+.spawnControls, .angleField { display: flex; gap: 6px; align-items: center; }
+.angleField { border-radius: 8px; color: var(--ink); padding: 0 9px; gap: 0; cursor: text; }
+.angleField svg { color: var(--teal); margin-right: 4px; pointer-events: none; }
+.angleField:focus-within { border-color: var(--teal); box-shadow: 0 0 0 2px var(--tint); }
+#mapEditorModal .angleField input {
+    appearance: textfield;
+    width: 50px;
+    min-height: 34px;
+    text-align: right;
+    cursor: text;
+    outline: none;
+    padding: 0 1px;
+    color: var(--ink);
+}
+.spawnAngle::-webkit-inner-spin-button, .spawnAngle::-webkit-outer-spin-button { appearance: none; }
+#mapEditorModal .spawnPicker { color: var(--ink); padding-left: 7px; }
+.spawnPicker option { background: var(--surface); }
+.spawnControls:not([hidden]) + .toolHint { line-height: 1.2; }
+@media (max-width: 1050px) {
+    .spawnControls:not([hidden]) + .toolHint { display: none; }
+}
+@media (max-width: 365px), (max-height: 370px) {
+    #mapEditorModal .spawnControls :is(.spawnPicker,.rotate) { padding-inline: 5px; }
+    .angleField { padding-inline: 6px; }
+}
 .mirrorControl { position: relative; border-radius: 8px; }
 .mirrorControl svg { position: absolute; left: 8px; pointer-events: none; }
 #mapEditorModal .mirrorControl select { padding-left: 32px; }
@@ -313,7 +340,7 @@ footer.editorBar { border-top: 1px solid var(--border); min-height: 60px; }
     .editorPage .bannerPreference { width: 34px; }
 }
 @media (max-height: 599px) and (min-width: 520px) {
-    .editorPage .siteBanner { position: absolute; left: 3px; top: 2px; right: auto; padding: 0; }
+    .editorPage .siteBanner { position: absolute; left: 3px; top: 2px; right: auto; padding: 0; grid-template-columns: auto; }
     .editorPage .siteBanner :is(h1,.backToGame span,.bannerPreferences) { display: none; }
     .editorPage .backToGame { width: 37px; justify-content: center; }
     .editorPage:not(.focusMode) header.editorBar { padding-left: 46px; }
