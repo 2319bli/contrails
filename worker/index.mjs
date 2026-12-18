@@ -185,11 +185,13 @@ async function saveMap(db, request, user, publish) {
     });
 }
 
+const mapAuthor = 'COALESCE(m.legacy_author, u.username)';
+
 async function listMaps(db, params) {
-    const columns = new Map([['name', 'm.name'], ['author', 'u.username'], ['id', 'm.public_id']]);
+    const columns = new Map([['name', 'm.name'], ['author', mapAuthor], ['id', 'm.public_id']]);
     const orders = new Map([
         ['name', 'm.name COLLATE NOCASE ASC'],
-        ['author', 'u.username COLLATE NOCASE ASC'],
+        ['author', `${mapAuthor} COLLATE NOCASE ASC`],
     ]);
     const column = columns.get(params.get('field'));
     const order = orders.get(params.get('sort')) ?? 'm.updated_at DESC';
@@ -202,7 +204,7 @@ async function listMaps(db, params) {
     const values = query ? fields.map(() => query) : [];
     const [count, list] = await db.batch([
         db.prepare(`SELECT COUNT(*) AS total ${from}${where}`).bind(...values),
-        db.prepare(`SELECT m.public_id AS publicId, m.name, m.updated_at AS updatedAt, u.username AS author
+        db.prepare(`SELECT m.public_id AS publicId, m.name, m.updated_at AS updatedAt, ${mapAuthor} AS author
             ${from}${where} ORDER BY ${order}, m.id DESC LIMIT ? OFFSET ?`)
             .bind(...values, limit, (page - 1) * limit),
     ]);
@@ -211,12 +213,13 @@ async function listMaps(db, params) {
 
 async function mapDetail(db, sql, ...params) {
     const row = await db.prepare(`
-        SELECT m.id, m.public_id AS publicId, m.name, m.data, u.username AS author
+        SELECT m.id, m.public_id AS publicId, m.name, m.data, ${mapAuthor} AS author
         FROM maps m JOIN users u ON u.id = m.owner_id WHERE ${sql}`
     ).bind(...params).first();
     if (!row) throw new RequestError(404, 'Map not found');
     const { data, ...map } = row;
-    return json({ ...map, ...JSON.parse(data) });
+    const { image, spawns } = JSON.parse(data);
+    return json({ ...map, image, spawns });
 }
 
 async function api(request, url, db, crossOrigin) {

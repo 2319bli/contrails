@@ -231,9 +231,10 @@
                         <img src="img/maps/8.png" data-value="8" title="Map 8">
                         <img src="img/maps/9.png" data-value="9" title="Map 9">
                         <img src="img/maps/10.png" data-value="10" title="Map 10">
-                        <img src="img/maps/custom.png" data-value="custom" title="Custom map">
+                        <img src="img/maps/custom.png" data-value="custom" title="Custom map" alt="Custom map"
+                             role="button" tabindex="0" aria-controls="customMapInput" aria-expanded="false">
                     </div>
-                    <div class="customMapInput" style="display:none">
+                    <div class="customMapInput" id="customMapInput" style="display:none">
                         <div class="customMapPreviewWrap">
                             <img class="customMapPreview" src="" alt="Custom map preview">
                             <div class="customMapMeta">
@@ -245,8 +246,6 @@
                             <input type="text" class="customMapId" placeholder="Map ID (7 hex digits)" aria-label="Map ID">
                             <button class="loadCustomMap">Load</button>
                         </div>
-                        <button type="button" class="loadLocalMap">Load map file</button>
-                        <input type="file" class="localMapFile" accept=".json,application/json" hidden>
                         <div class="customMapError error" aria-live="polite"></div>
                         <a href="maps.html" class="browseMapsLink">Browse maps</a>
                     </div>
