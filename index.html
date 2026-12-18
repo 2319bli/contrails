@@ -29,7 +29,7 @@
     <script src="js/powerups.js"></script>
     <script src="js/Worm.js"></script>
     <script src="js/Settings.js"></script>
-    <script src="js/GUI.js?v=map-catalog-1"></script>
+    <script src="js/GUI.js?v=menu-preferences-1"></script>
     <script src="js/map_masks.js"></script>
     <script src="js/Map.js?v=map-catalog-1"></script>
     <script src="js/AI.js"></script>
@@ -39,7 +39,7 @@
     <script src="js/Game.js"></script>
     <script src="js/auth.js"></script>
     <!--script src="js/_merged.js"></script-->
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=menu-preferences-1">
     <link rel="icon" type="image/png" href="img/favicon.png">
     <link rel="apple-touch-icon" href="img/icon_ipad.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -56,6 +56,10 @@
         <div class="content">
             <div class="menuTop">
                 <a href="editor.html" class="mapEditorToggle">Map creator</a>
+                <div class="menuPreferences" role="group" aria-label="Display and sound">
+                    <button type="button" class="checkbox menuPreference" data-option="sound" aria-label="Sound" aria-pressed="true">Sound</button>
+                    <button type="button" class="checkbox menuPreference" data-option="darkMode">Dark mode</button>
+                </div>
                 <a href="login.html" id="authLink" class="authToggle">Log in</a>
             </div>
 
@@ -270,15 +274,6 @@
                     <div class="checkbox" data-option="touch"></div>
                 </div>
 
-                <div class="row darkMode">
-                    <label>Dark mode</label>
-                    <div class="checkbox" data-option="darkMode"></div>
-                </div>
-
-                <div class="row sound">
-                    <label>Sound</label>
-                    <div class="checkbox" data-option="sound"></div>
-                </div>
             </section>
             <section class="start">
                 <a href="#" class="start">Start game</a>
