@@ -7,7 +7,7 @@
     "start": "node server.js",
     "test": "node tests/test_shield.js && node tests/test_oil_ai.js && node tests/test_powerup_rows3.js && node tests/test_mini.js && node tests/test_mine.js && node tests/test_random.js && node tests/test_ai.js && node tests/test_ai_powerups.js && node tests/test_ai_randomness.js && node tests/test_spawn_shuffle.js && node tests/test_bugfixes.js && node tests/test_pause.js && node tests/test_ai_spatial.js && node tests/test_team_mode.js && node tests/test_laser_mode.js",
     "test:auth": "node tests/test_auth.js",
-    "test:maps": "node tests/test_map_creator.js && node tests/test_map_move.js && node tests/test_editor_features.js && node tests/test_map_search.js"
+    "test:maps": "node tests/test_map_creator.js && node tests/test_map_move.js && node tests/test_editor_features.js && node tests/test_editor_workspace.js && node tests/test_map_search.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

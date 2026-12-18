@@ -4,7 +4,8 @@ const fs = require('fs');
 const path = require('path');
 
 const server = http.createServer((req, res) => {
-  const p = path.join('/Users/141pr/Documents/Battle noodles', req.url === '/' ? 'editor.html' : req.url);
+  const pathname = new URL(req.url, 'http://localhost').pathname;
+  const p = path.join(__dirname, '..', pathname === '/' ? 'editor.html' : pathname);
   fs.readFile(p, (err, data) => {
     if (err) { res.writeHead(404); res.end(); return; }
     const ext = path.extname(p);
@@ -12,10 +13,10 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, {'Content-Type': ct});
     res.end(data);
   });
-}).listen(8824);
+}).listen(8824, '127.0.0.1');
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ chromiumSandbox: true });
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
   const errors = [];
   const failures = [];
@@ -24,7 +25,7 @@ const server = http.createServer((req, res) => {
     if (msg.type() === 'error' && !msg.text().includes('Failed to load resource')) errors.push(msg.text());
   });
   await page.addInitScript(() => { window.disableAuth = true; });
-  await page.goto('http://localhost:8824/editor.html');
+  await page.goto('http://127.0.0.1:8824/editor.html');
   await page.waitForTimeout(800);
 
   const box = await page.locator('#mapEditorCanvas').boundingBox();

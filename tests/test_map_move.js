@@ -4,7 +4,8 @@ const fs = require('fs');
 const path = require('path');
 
 const server = http.createServer((req, res) => {
-  const p = path.join('/Users/141pr/Documents/Battle noodles', req.url === '/' ? 'index.html' : req.url);
+  const pathname = new URL(req.url, 'http://localhost').pathname;
+  const p = path.join(__dirname, '..', pathname === '/' ? 'editor.html' : pathname);
   fs.readFile(p, (err, data) => {
     if (err) { res.writeHead(404); res.end(); return; }
     const ext = path.extname(p);
@@ -12,10 +13,10 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, {'Content-Type': ct});
     res.end(data);
   });
-}).listen(8823);
+}).listen(8823, '127.0.0.1');
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ chromiumSandbox: true });
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -23,7 +24,7 @@ const server = http.createServer((req, res) => {
     if (msg.type() === 'error' && !msg.text().includes('Failed to load resource')) errors.push(msg.text());
   });
   await page.addInitScript(() => { window.disableAuth = true; });
-  await page.goto('http://localhost:8823/editor.html');
+  await page.goto('http://127.0.0.1:8823/editor.html');
   await page.waitForTimeout(800);
 
   // Draw a small wall blob in the centre of the canvas.
@@ -60,11 +61,12 @@ const server = http.createServer((req, res) => {
   const result = await page.evaluate(() => {
     var wallCtx = MapEditor.getWallCanvas().getContext('2d');
     // Original centre should now be empty.
-    var oldPixel = wallCtx.getImageData(Math.round(MapEditor.getWallCanvas().width / 2 + 20),
-                                        Math.round(MapEditor.getWallCanvas().height / 2 + 20), 1, 1).data[3];
+    const scale = 1000 / document.querySelector("#mapEditorCanvas").getBoundingClientRect().width;
+    var oldPixel = wallCtx.getImageData(Math.round(MapEditor.getWallCanvas().width / 2 + 20 * scale),
+                                        Math.round(MapEditor.getWallCanvas().height / 2 + 20 * scale), 1, 1).data[3];
     // Moved area should have wall pixels.
-    var newPixel = wallCtx.getImageData(Math.round(MapEditor.getWallCanvas().width / 2 + 120),
-                                        Math.round(MapEditor.getWallCanvas().height / 2 + 20), 1, 1).data[3];
+    var newPixel = wallCtx.getImageData(Math.round(MapEditor.getWallCanvas().width / 2 + 120 * scale),
+                                        Math.round(MapEditor.getWallCanvas().height / 2 + 20 * scale), 1, 1).data[3];
     return { oldPixel: oldPixel, newPixel: newPixel };
   });
   console.log('result:', result);

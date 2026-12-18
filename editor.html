@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <title>Contrails — Map Creator</title>
@@ -15,93 +15,178 @@
     <script src="js/jquery.min.js"></script>
     <script src="js/cloud-config.js"></script>
     <script src="js/cloud-api.js"></script>
-    <link rel="stylesheet" href="style.css?v=map-catalog-1">
+    <link rel="stylesheet" href="style.css?v=studio-1">
+    <link rel="stylesheet" href="editor.css?v=studio-1">
     <link rel="icon" type="image/png" href="img/favicon.png">
 </head>
 <body class="editorPage">
-    <div class="siteBanner">
-        <h1><b class="c5">Con</b><b class="c6">trails</b></h1>
-    </div>
-    <div id="mapEditorModal" class="mapEditorModal">
-        <div class="mapEditorBox">
-            <header class="editorHeader">
-                <h2>Map Creator</h2>
-                <a href="index.html" class="backToGame">&larr; Back to game</a>
-            </header>
-            <div class="editorWrap">
-                <canvas id="mapEditorCanvas" width="1000" height="720"></canvas>
-                <div class="toolPanel">
-                    <div class="toolGroup brushGroup">
-                        <label>Brush</label>
-                        <div class="brushTopRow">
-                            <div class="colorPicker">
-                                <button class="colorSelected" title="Wall colour"></button>
-                                <div class="colorOptions">
-                                    <button class="colorOption" data-color="pink" title="Pink"></button>
-                                    <button class="colorOption" data-color="grey" title="Black"></button>
-                                </div>
-                            </div>
-                            <button class="tool active" data-tool="brush" title="Brush"><img src="img/icon_brush.svg" alt="Brush"></button>
-                            <button class="tool" data-tool="fill" title="Fill"><img src="img/icon_fill.svg" alt="Fill"></button>
-                            <button class="tool" data-tool="erase" title="Eraser"><img src="img/icon_eraser.svg" alt="Eraser"></button>
-                        </div>
-                        <div class="brushSizes">
-                            <button class="brushSize" data-size="4" title="Tiny brush ["><span class="dot d1"></span></button>
-                            <button class="brushSize active" data-size="10" title="Small brush"><span class="dot d2"></span></button>
-                            <button class="brushSize" data-size="20" title="Medium brush ]"><span class="dot d3"></span></button>
-                            <button class="brushSize" data-size="40" title="Large brush"><span class="dot d4"></span></button>
-                        </div>
-                    </div>
-                    <div class="toolGroup">
-                        <label>Shapes &amp; Objects</label>
-                        <button class="tool" data-tool="line" title="Line"><span class="icon"><svg viewBox="0 0 24 24"><line x1="4" y1="20" x2="20" y2="4" stroke="#5b6470" stroke-width="4" stroke-linecap="round"/></svg></span></button>
-                        <button class="tool" data-tool="rect" title="Square"><span class="icon"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" fill="#5b6470"/></svg></span></button>
-                        <button class="tool" data-tool="ellipse" title="Circle"><span class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#5b6470"/></svg></span></button>
-                        <button class="tool" data-tool="iceberg" title="Iceberg"><span class="icon"><svg viewBox="0 0 24 24"><polygon points="12,2 17,6 20,13 15,20 9,22 3,17 2,10 6,4 9,2" fill="currentColor"/></svg></span></button>
-                        <div class="hint">Shapes use the last wall colour you picked</div>
-                    </div>
-                    <div class="toolGroup">
-                        <label>Edit</label>
-                        <button class="tool" data-tool="spawn">Spawn point <span class="spawnCount">0/8</span></button>
-                        <button class="tool" data-tool="move">Move selection</button>
-                        <button class="duplicate" disabled>Duplicate selection</button>
-                        <button class="clear">Clear</button>
-                        <button class="undo" disabled>Undo</button>
-                        <button class="redo" disabled>Redo</button>
-                        <div class="hint">Drag a spawn to move it &middot; Shift-click to rotate &middot; click to delete</div>
-                    </div>
-                    <div class="toolGroup">
-                        <label>Options</label>
-                        <div class="optionRow">
-                            <button class="toggle gridToggle">Grid</button>
-                            <button class="toggle snapToggle">Snap</button>
-                        </div>
-                        <div class="mirrorRow">
-                            <button class="toggle mirrorBtn active" data-mirror="off">No mirror</button>
-                            <button class="toggle mirrorBtn" data-mirror="h">Mirror &#8596;</button>
-                            <button class="toggle mirrorBtn" data-mirror="v">Mirror &#8597;</button>
-                            <button class="toggle mirrorBtn" data-mirror="both">Mirror both</button>
-                        </div>
-                    </div>
-
-                    <div class="actionGroup">
-                        <input type="text" class="mapName" placeholder="Map name">
-                        <button class="save">Save to account</button>
-                        <button class="publish">Publish</button>
-                        <button class="download">Download file</button>
-                        <button class="upload">Load file</button>
-                        <input type="file" class="importFile" accept=".json,application/json" style="display:none">
-                    </div>
-                    <div class="editorError error"></div>
-                    <div class="editorSuccess success" aria-live="polite"></div>
-                    <a class="publishedMapLink editorLink" hidden>Open shareable map</a>
-                    <a class="mapSignIn editorLink" href="login.html?next=editor" hidden>Log in to save or publish</a>
-                    <div class="mapList"></div>
-                </div>
+        <div class="siteBanner gameBanner">
+            <a href="index.html" class="backToGame" aria-label="Back to game">
+                <svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Back to game</span>
+            </a>
+            <h1><b class="c5">Con</b><b class="c6">trails</b></h1>
+            <div class="bannerPreferences" role="group" aria-label="Display and sound">
+                <button type="button" class="bannerPreference" data-option="sound" aria-label="Sound" aria-pressed="true" title="Mute sound">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d="M11 5 6 9H3v6h3l5 4z"/>
+                        <path class="soundWaves" d="M15 9a4 4 0 0 1 0 6m3-9a8.5 8.5 0 0 1 0 12"/>
+                        <path class="soundMuted" d="m16 9 6 6m0-6-6 6"/>
+                    </svg>
+                </button>
+                <button type="button" class="bannerPreference" data-option="darkMode" aria-label="Switch to dark mode" title="Switch to dark mode">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path class="themeMoon" d="M20.5 14.2A8.7 8.7 0 0 1 9.8 3.5a8.8 8.8 0 1 0 10.7 10.7Z"/>
+                        <g class="themeSun">
+                            <circle cx="12" cy="12" r="4"/>
+                            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/>
+                        </g>
+                    </svg>
+                </button>
             </div>
         </div>
-    </div>
+    <main id="mapEditorModal" aria-label="Map creator">
+        <header class="editorBar">
+            <div class="documentName">
+                <label class="titleField">
+                    <input class="mapName" placeholder="Untitled map" aria-label="Map name" maxlength="120" autocomplete="off">
+                    <svg viewBox="0 0 24 24"><path d="m14 6 4 4m-14 6-1 5 5-1L21 7l-4-4Z"/></svg>
+                </label>
+                <span class="draftStatus" role="status"></span>
+                <a class="publishedMapLink" hidden title="Open shareable map"></a>
+            </div>
+            <div class="historyGroup">
+                <button class="undo" title="Undo (Ctrl or ⌘ Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M3 11h11q7 0 7 8"/></svg></button>
+                <button class="redo" title="Redo (Ctrl or ⌘ Shift Z)" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="m15 5 6 6-6 6m6-6H10q-7 0-7 8"/></svg></button>
+            </div>
+            <div class="actions">
+                <details class="fileMenu">
+                    <summary>File <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+                    <div class="fileItems">
+                        <button class="upload"><svg viewBox="0 0 24 24"><path d="M4 20h16v-9M4 20V4h6l3 3h7v4H4"/></svg>Load file</button>
+                        <button class="download"><svg viewBox="0 0 24 24"><path d="M12 3v12m5-5-5 5-5-5M4 16v5h16v-5"/></svg>Download file</button>
+                        <button class="clear"><svg viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>Clear map</button>
+                    </div>
+                </details>
+                <input type="file" class="importFile" accept=".json,application/json" hidden>
+                <button class="myMaps" title="My maps" aria-label="My maps">
+                    <svg viewBox="0 0 24 24"><path d="M3 19V5q0-1 1-1h6l3 3h7q1 0 1 1v11q0 1-1 1H4q-1 0-1-1Z"/></svg><span>My maps</span>
+                </button>
+                <span class="divider"></span>
+                <button class="playtest" title="Playtest against the computer" aria-label="Playtest">
+                    <svg viewBox="0 0 24 24"><path d="M6 4v16l14-8Z"/></svg><span>Playtest</span>
+                </button>
+                <button class="save" title="Save to account">
+                    <svg viewBox="0 0 24 24"><path d="M4 3h12l5 5v12q0 1-1 1H4q-1 0-1-1V4q0-1 1-1ZM8 3v6h7V3m-7 18v-7h8v7"/></svg><span>Save</span>
+                </button>
+                <button class="publish primary" disabled>
+                    <svg viewBox="0 0 24 24"><path d="M12 16V3M6 9l6-6 6 6M4 15v5h16v-5"/></svg><span>Publish</span>
+                </button>
+            </div>
+        </header>
 
-    <script src="js/map_editor.js"></script>
+        <div class="workspace">
+            <div class="tools palette" role="group" aria-label="Drawing tools">
+                <button class="tool active" data-tool="brush" aria-label="Brush" data-tip="Brush (B)">
+                    <svg viewBox="0 0 24 24"><path d="M9 14 18 3q1.7-1.7 3 .1t-1 3.8L10 16.8M9 14c-2.5-1-4.4.5-4.5 3.2C4.4 19 3.6 20 2 21c5 .4 9 0 9-4.5Z"/></svg>
+                </button>
+                <button class="tool" data-tool="fill" aria-label="Fill" data-tip="Fill (F)">
+                    <svg viewBox="0 0 24 24"><path d="m3 12 8-8 8 8-8 8zM5 2l7 7M4 12h14"/><path d="M21 14q-4 6 0 6 4 0 0-6Z" fill="currentColor" stroke="none"/></svg>
+                </button>
+                <button class="tool" data-tool="erase" aria-label="Eraser" data-tip="Eraser (E)">
+                    <svg viewBox="0 0 24 24"><path d="M8 20 3 15q-1-1 0-2l10-10q1-1 2 0l6 6q1 1 0 2l-9 9H8ZM7 9l8 8m-4 3h10"/></svg>
+                </button>
+                <span class="divider"></span>
+                <button class="tool" data-tool="line" aria-label="Line" data-tip="Line (L)">
+                    <svg viewBox="0 0 24 24"><path d="m4 20 16-16"/><circle cx="5" cy="19" r="1"/><circle cx="19" cy="5" r="1"/></svg>
+                </button>
+                <button class="tool" data-tool="rect" aria-label="Rectangle" data-tip="Rectangle (R)">
+                    <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+                </button>
+                <button class="tool" data-tool="ellipse" aria-label="Ellipse" data-tip="Ellipse (O)">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/></svg>
+                </button>
+                <button class="tool" data-tool="iceberg" aria-label="Iceberg" data-tip="Iceberg (I)">
+                    <svg viewBox="0 0 24 24"><path d="m3 11 4-7 7-2 6 5 2 7-6 7-9-1Z"/></svg>
+                </button>
+                <span class="divider"></span>
+                <button class="tool" data-tool="spawn" aria-label="Spawn points" data-tip="Spawn points (S)">
+                    <svg viewBox="0 0 24 24"><path d="M5 21V4c5-5 9 4 15-1v11c-6 5-10-4-15 1"/></svg>
+                </button>
+                <button class="tool" data-tool="move" aria-label="Move selection" data-tip="Move selection (M)">
+                    <svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M8 6l4-4 4 4M6 8l-4 4 4 4m2 2 4 4 4-4m2-10 4 4-4 4"/></svg>
+                </button>
+                <button class="tool" data-tool="pan" aria-label="Pan" data-tip="Pan (H or hold Space)">
+                    <svg viewBox="0 0 24 24"><path d="M8 12V5a1.6 1.6 0 0 1 3.2 0v6-8a1.6 1.6 0 0 1 3.2 0v8-6a1.6 1.6 0 0 1 3.2 0v7-4a1.6 1.6 0 0 1 3.2 0v6a8 8 0 0 1-14.4 5l-4-6a1.7 1.7 0 0 1 2.5-2L8 14Z"/></svg>
+                </button>
+            </div>
+            <div class="viewport">
+                <canvas id="mapEditorCanvas" width="1000" height="720" aria-label="Map drawing area"></canvas>
+            </div>
+            <div class="viewControls palette" role="group" aria-label="View controls">
+                <button class="fullscreen" title="Fullscreen" aria-label="Fullscreen">
+                    <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg>
+                </button>
+                <span class="divider"></span>
+                <button class="zoomIn" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button>
+                <button class="zoomFit" title="Fit map to window" aria-label="Fit map to window">100%</button>
+                <button class="zoomOut" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
+            </div>
+            <div class="messages" aria-live="polite">
+                <span class="editorError"></span>
+                <span class="editorSuccess"></span>
+                <a class="mapSignIn" href="login.html?next=editor" hidden>Log in</a>
+            </div>
+        </div>
+
+        <footer class="editorBar">
+            <div class="context">
+                <strong class="toolName">Brush</strong>
+                <div class="wallColors" role="group" aria-label="Wall colour">
+                    <button class="colorOption" data-color="pink" title="Pink (P)" aria-label="Pink"></button>
+                    <button class="colorOption" data-color="grey" title="Grey (G)" aria-label="Grey"></button>
+                </div>
+                <div class="brushSizes" role="group" aria-label="Brush size">
+                    <button class="brushSize" data-size="4" title="4 px" aria-label="4 px"></button>
+                    <button class="brushSize active" data-size="10" title="10 px" aria-label="10 px"></button>
+                    <button class="brushSize" data-size="20" title="20 px" aria-label="20 px"></button>
+                    <button class="brushSize" data-size="40" title="40 px" aria-label="40 px"></button>
+                </div>
+                <button class="duplicate" title="Duplicate selection (D)" hidden disabled>Duplicate</button>
+                <button class="rotate" aria-pressed="false" title="Rotate a spawn by 45°" hidden>Rotate</button>
+                <span class="toolHint"></span>
+            </div>
+            <div class="options">
+                <button class="gridToggle" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8 3v18m8-18v18M3 8h18M3 16h18"/></svg>Grid</button>
+                <button class="snapToggle" aria-pressed="false" title="Snap shapes and spawn points to grid">
+                    <svg viewBox="0 0 24 24"><path d="M4 4v9a8 8 0 0 0 16 0V4h-5v9a3 3 0 0 1-6 0V4ZM4 9h5m6 0h5"/></svg>Snap
+                </button>
+                <label class="mirrorControl">
+                    <svg viewBox="0 0 24 24"><path d="M12 3v3m0 4v4m0 4v3M8 6l-6 12h6Zm8 0 6 12h-6Z"/></svg>
+                    <select aria-label="Mirror">
+                        <option value="off">Mirror off</option>
+                        <option value="h">Mirror ↔</option>
+                        <option value="v">Mirror ↕</option>
+                        <option value="both">Mirror both</option>
+                    </select>
+                </label>
+                <span class="divider"></span>
+                <button class="spawnStatus" title="Select the spawn tool. Place 8 spawn points to publish.">
+                    <svg viewBox="0 0 24 24"><path d="M5 21V4c5-5 9 4 15-1v11c-6 5-10-4-15 1"/></svg><span class="spawnCount">0/8</span><span>spawns</span>
+                </button>
+            </div>
+        </footer>
+
+        <dialog class="library" aria-labelledby="libraryTitle">
+            <header><h2 id="libraryTitle">My maps</h2><button class="close" aria-label="Close">×</button></header>
+            <p class="libraryStatus" role="status"></p>
+            <a class="libraryLogin" href="login.html?next=editor" hidden>Log in to see your saved maps</a>
+            <div class="mapList"></div>
+        </dialog>
+        <dialog class="testWindow" aria-label="Playtest">
+            <header><strong>Playtest · You vs AI</strong><button class="close">Back to editor</button></header>
+        </dialog>
+    </main>
+    <script src="js/editor_view.js?v=studio-1"></script>
+    <script src="js/map_editor.js?v=studio-1"></script>
 </body>
 </html>

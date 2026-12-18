@@ -10,7 +10,7 @@ const output = new URL('../dist/pages/', import.meta.url);
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 const files = [
-    'index.html', 'login.html', 'editor.html', 'maps.html', 'about.html', 'style.css',
+    'index.html', 'login.html', 'editor.html', 'editor.css', 'maps.html', 'about.html', 'style.css',
     'bgs', 'fonts', 'img', 'js', 'maps', 'sounds',
 ];
 await Promise.all(files.map(file =>
