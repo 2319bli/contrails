@@ -96,10 +96,67 @@ async function fixture(route) {
         await page.touchscreen.tap(...point(220, 360));
         await page.touchscreen.tap(...point(780, 360));
         await count(2);
+
+        const angles = () => page.evaluate(() => MapEditor.getSpawns().map(s => s.angle));
+        const adjust = async (value, key = 'Enter') => {
+            await page.fill('.spawnAngle', value);
+            await page.keyboard.press(key);
+        };
+        await adjust('231.5');
+        assert.equal((await angles())[1], 231.5);
+        await adjust('42', 'Escape');
+        assert.equal((await angles())[1], 231.5);
+        await click('.rotate');
+        assert.equal((await angles())[1], 276.5);
+        await click('.undo');
+        assert.equal((await angles())[1], 231.5);
+        await page.selectOption('.spawnPicker', '0');
+        await adjust('359', 'ArrowUp');
+        await page.keyboard.press('Enter');
+        assert.equal((await angles())[0], 0);
+        await adjust('450');
+        assert.deepEqual(await angles(), [90, 231.5]);
+
+        // The arrow tip is 28 CSS pixels beyond the marker at fit zoom.
+        const [x0, y0] = await page.evaluate(() => {
+            const rect = document.querySelector('canvas').getBoundingClientRect();
+            const s = MapEditor.getSpawns()[0];
+            return [rect.left + s.cx * rect.width / 1000, rect.top + s.cy * rect.height / 720];
+        });
+        await page.mouse.move(x0 + 28, y0);
+        await page.mouse.down();
+        await page.mouse.move(x0 + 60, y0 - 80, { steps: 6 });
+        await page.mouse.up();
+        assert.deepEqual(await angles(), [37, 231.5]);
+        await click('.undo');
+        assert.deepEqual(await angles(), [90, 231.5]);
+        await click('.redo');
+        assert.deepEqual(await angles(), [37, 231.5]);
+        await page.mouse.move(...point(500, 480));
+        await page.mouse.down();
+        await page.mouse.move(...point(500, 580), { steps: 5 });
+        await page.mouse.up();
+        assert.deepEqual(await angles(), [37, 231.5, 180]);
+        await click('.undo');
+        assert.deepEqual(await angles(), [37, 231.5]);
+        const data = await page.evaluate(() => MapEditor.exportMapData());
+        assert.deepEqual(data.spawns.map(s => s.angle), [37, 231.5]);
+        await page.evaluate(data => MapEditor.importMapData(data), data);
+        await page.waitForFunction(() => !document.querySelector('.save').disabled);
+        assert.deepEqual(await angles(), [37, 231.5]);
+        console.log('PASS independent angles, aiming with drag, numeric entry, undo, redo and file round trip');
         await saved();
         assert.equal(maps.length, 0);
+        await page.fill('.spawnAngle', '63');
         await page.reload();
         await count(2);
+        assert.deepEqual(await angles(), [63, 231.5]);
+        await click('.spawnStatus');
+        await adjust('37');
+        await saved();
+        await page.reload();
+        await count(2);
+        assert.deepEqual(await angles(), [37, 231.5]);
         assert.equal(await page.inputValue('.mapName'), 'Test design');
         assert.ok(await image() === wall);
         assert.equal(await page.locator('.publish').isDisabled(), true);
@@ -113,6 +170,8 @@ async function fixture(route) {
         assert.ok(await game.evaluate(() => Settings.aiPlayers[1] && !Settings.aiPlayers[0] &&
             GameMap.currentMap === -2 && GameMap.spawnLocations.length === 2 &&
             Game.virtualPixels.data[(100 * 1000 + 240) * 4 + 3] > 100));
+        const playtestAngles = await game.evaluate(() => GameMap.spawnLocations.slice().sort((a,b) => a[0]-b[0]).map(s => s[2]));
+        assert.deepEqual(playtestAngles, [37, 231.5]);
         await click('.testWindow .close');
         await page.waitForSelector('iframe', { state: 'detached' });
         assert.equal(await page.evaluate(() => localStorage.settings), settings);
@@ -138,6 +197,7 @@ async function fixture(route) {
         await click('.publish');
         await page.waitForFunction(() => !document.querySelector('.publish').disabled);
         assert.equal(maps[0].name, 'Updated name');
+        assert.deepEqual(maps[0].spawns.slice(0, 2).map(s => s.angle), [37, 231.5]);
         await page.fill('.mapName', 'Copy');
         await click('.save');
         await page.waitForFunction(() => document.querySelector('.publishedMapLink').hidden);
@@ -152,6 +212,8 @@ async function fixture(route) {
         await click('.mapListItem:first-child');
         await count(8);
         assert.equal(await page.inputValue('.mapName'), 'Updated name');
+        assert.deepEqual((await angles()).slice(0, 2), [37, 231.5]);
+        await click('.spawnStatus');
         assert.ok(await image() === wall);
         console.log('PASS private drafts, publish, update by code, save copy and My maps previews');
         for (const [width, height] of [[320,568],[390,844],[568,320],[812,375],[768,1024],[1024,600],[1440,900]]) {
@@ -168,6 +230,8 @@ async function fixture(route) {
         await click('.menu a.start');
         await page.waitForFunction(() => Game.state === 'started');
         assert.ok(await page.evaluate(() => GameMap.currentMap === -2 && GameMap.spawnLocations.length === 8));
+        assert.ok(await page.evaluate(() => GameMap.spawnLocations.some(s => s[0] < 0 && s[2] === 37) &&
+            GameMap.spawnLocations.some(s => s[0] > 0 && s[2] === 231.5)));
         console.log('PASS responsive controls and playing a shared map through the standard game menu');
         assert.deepEqual(errors, []);
     } finally {
