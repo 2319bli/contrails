@@ -121,7 +121,7 @@ GUI = new (function() {
                 bindKey(e.keyCode);
                 return false;
             }
-            else if (e.keyCode == 32 && !$(e.target).is('.menuPreference')) {
+            else if (e.keyCode == 32 && !$(e.target).is('.bannerPreference')) {
                 if (!$(".menu a.start").hasClass('disabled')) Game.startGame();
             }
         });
@@ -141,11 +141,16 @@ GUI = new (function() {
         function updateCheckbox($checkbox, option) {
             var enabled = !!Settings[option];
             $checkbox.toggleClass('active', enabled);
-            if (option === 'sound') $checkbox.attr('aria-pressed', String(enabled));
-            if (option === 'darkMode') $checkbox.text(enabled ? 'Light mode' : 'Dark mode');
+            if (option === 'sound') {
+                $checkbox.attr('aria-pressed', String(enabled)).attr('title', enabled ? 'Mute sound' : 'Unmute sound');
+            }
+            if (option === 'darkMode') {
+                var label = enabled ? 'Switch to light mode' : 'Switch to dark mode';
+                $checkbox.attr('aria-label', label).attr('title', label);
+            }
         }
 
-        $('.menu .checkbox').each(function() {
+        $('.menu .checkbox, .menu .bannerPreference').each(function() {
             updateCheckbox($(this), $(this).data('option'));
         }).click(function() {
             var $checkbox = $(this);

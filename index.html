@@ -29,7 +29,7 @@
     <script src="js/powerups.js"></script>
     <script src="js/Worm.js"></script>
     <script src="js/Settings.js"></script>
-    <script src="js/GUI.js?v=menu-preferences-1"></script>
+    <script src="js/GUI.js?v=banner-icons-1"></script>
     <script src="js/map_masks.js"></script>
     <script src="js/Map.js?v=map-catalog-1"></script>
     <script src="js/AI.js"></script>
@@ -39,7 +39,7 @@
     <script src="js/Game.js"></script>
     <script src="js/auth.js"></script>
     <!--script src="js/_merged.js"></script-->
-    <link rel="stylesheet" href="style.css?v=menu-preferences-1">
+    <link rel="stylesheet" href="style.css?v=banner-icons-1">
     <link rel="icon" type="image/png" href="img/favicon.png">
     <link rel="apple-touch-icon" href="img/icon_ipad.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -50,16 +50,30 @@
 
 <body class="menuActive">
     <div class="menu">
-        <div class="siteBanner">
+        <div class="siteBanner gameBanner">
             <h1><b class="c5">Con</b><b class="c6">trails</b></h1>
+            <div class="bannerPreferences" role="group" aria-label="Display and sound">
+                <button type="button" class="bannerPreference" data-option="sound" aria-label="Sound" aria-pressed="true" title="Mute sound">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d="M11 5 6 9H3v6h3l5 4z"/>
+                        <path class="soundWaves" d="M15 9a4 4 0 0 1 0 6m3-9a8.5 8.5 0 0 1 0 12"/>
+                        <path class="soundMuted" d="m16 9 6 6m0-6-6 6"/>
+                    </svg>
+                </button>
+                <button type="button" class="bannerPreference" data-option="darkMode" aria-label="Switch to dark mode" title="Switch to dark mode">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path class="themeMoon" d="M20.5 14.2A8.7 8.7 0 0 1 9.8 3.5a8.8 8.8 0 1 0 10.7 10.7Z"/>
+                        <g class="themeSun">
+                            <circle cx="12" cy="12" r="4"/>
+                            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/>
+                        </g>
+                    </svg>
+                </button>
+            </div>
         </div>
         <div class="content">
             <div class="menuTop">
                 <a href="editor.html" class="mapEditorToggle">Map creator</a>
-                <div class="menuPreferences" role="group" aria-label="Display and sound">
-                    <button type="button" class="checkbox menuPreference" data-option="sound" aria-label="Sound" aria-pressed="true">Sound</button>
-                    <button type="button" class="checkbox menuPreference" data-option="darkMode">Dark mode</button>
-                </div>
                 <a href="login.html" id="authLink" class="authToggle">Log in</a>
             </div>
 
