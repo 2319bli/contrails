@@ -255,11 +255,18 @@ body.menuActive { background: #f4f6f8 !important; }
 
 .menuTop {
     display: flex;
+    gap: 10px;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 24px;
 }
 .menuTop .mapEditorToggle { margin-left: 0; }
+
+.menuPreferences {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
 
 .menu h1 { font-weight: normal; font-family: 'Grand Hotel', sans-serif; font-size: 44px; text-align: center; line-height: 1; }
 .menu h1 b { font-weight: normal; }
@@ -427,6 +434,20 @@ body.touch .menu .row.controls { display: none; }
 .menu .checkbox.active { background: #25a6a8; border-color: #25a6a8; color: #fff; }
 .menu .checkbox.active:hover { background: #1a7475; color: #fff; }
 .menu .checkbox.active:after { content: 'ON'; }
+
+.menu .menuPreference {
+    float: none;
+    width: auto;
+    height: auto;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: bold;
+}
+.menu .menuPreference[data-option="sound"]:after { content: ' off'; }
+.menu .menuPreference[data-option="sound"].active:after { content: ' on'; }
+.menu .menuPreference[data-option="darkMode"]:after { content: none; }
 
 .menu .radios .num {
     padding: 0 10px; margin-right: 4px; color: #b6bec7; background: #fff; border: 1px solid #e2e6ea; border-radius: 4px;
@@ -1297,7 +1318,8 @@ body.editorPage .editorWrap {
     .menu .row.controls label { float: left; width: 90px; }
     .menu .numBox { margin-bottom: 4px; }
     .menu a.start { font-size: 22px; }
-    .menuTop { flex-wrap: wrap; gap: 10px; }
+    .menuTop { flex-wrap: wrap; }
+    .menu .menuPreference { padding-inline: 8px; }
     .authBox { width: auto; max-width: 320px; margin-left: 16px; margin-right: 16px; }
     body.aboutPage .menu section.about .powerupGrid { grid-template-columns: 1fr; }
 }

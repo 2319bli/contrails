@@ -121,7 +121,7 @@ GUI = new (function() {
                 bindKey(e.keyCode);
                 return false;
             }
-            else if (e.keyCode == 32) {
+            else if (e.keyCode == 32 && !$(e.target).is('.menuPreference')) {
                 if (!$(".menu a.start").hasClass('disabled')) Game.startGame();
             }
         });
@@ -138,16 +138,23 @@ GUI = new (function() {
             if (Game.state == "menu" && $(".key.focused").size()) return false;
         });
 
-        $(".menu .checkbox").each(function() {
-            if(Settings[$(this).data("option")]) $(this).addClass("active");
-        });
+        function updateCheckbox($checkbox, option) {
+            var enabled = !!Settings[option];
+            $checkbox.toggleClass('active', enabled);
+            if (option === 'sound') $checkbox.attr('aria-pressed', String(enabled));
+            if (option === 'darkMode') $checkbox.text(enabled ? 'Light mode' : 'Dark mode');
+        }
 
-        $(".menu .checkbox").click(function() {
-            $(this).toggleClass("active");
-            Settings[$(this).data("option")] = $(this).hasClass("active");
+        $('.menu .checkbox').each(function() {
+            updateCheckbox($(this), $(this).data('option'));
+        }).click(function() {
+            var $checkbox = $(this);
+            var option = $checkbox.data('option');
+            Settings[option] = !Settings[option];
+            updateCheckbox($checkbox, option);
             Settings.save();
-            if ($(this).data("option") === "darkMode") Settings.applyTheme();
-            if ($(this).data("option") === "sound") Music.applySettings();
+            if (option === 'darkMode') Settings.applyTheme();
+            if (option === 'sound') Music.applySettings();
             return false;
         });
 
