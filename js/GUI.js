@@ -236,13 +236,15 @@ GUI = new (function() {
 
         var $customMap = $('.menu [data-option="map"] > [data-value="custom"]');
         $customMap.on('keydown', function(event) {
-            if (event.which === 13 || event.which === 32) {
+            var key = event.originalEvent && event.originalEvent.key;
+            if (key === 'Enter' || key === ' ' || event.which === 13 || event.which === 32) {
                 $(this).click();
                 return false;
             }
         });
         $('.menu .customMapId').on('keydown', function(event) {
-            if (event.which === 13) {
+            var key = event.originalEvent && event.originalEvent.key;
+            if (key === 'Enter' || event.which === 13) {
                 $('.menu .loadCustomMap').click();
                 return false;
             }
