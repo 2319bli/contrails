@@ -233,6 +233,48 @@ body.menuActive { background: #f4f6f8 !important; }
 .siteBanner h1 b { font-weight: normal; }
 .siteBanner h1 .c6 { color: #2e3440; } /* banner-only tone, player colour .c6 untouched elsewhere */
 
+.gameBanner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+}
+.gameBanner h1 { grid-column: 2; }
+.bannerPreferences {
+    grid-column: 3;
+    justify-self: end;
+    display: flex;
+    gap: 4px;
+}
+.bannerPreference {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #5b6470;
+    cursor: pointer;
+}
+.bannerPreference:hover { background: #eef7f7; color: #1a7475; }
+.bannerPreference:focus-visible { outline: 2px solid #25a6a8; outline-offset: -2px; }
+.bannerPreference svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.soundMuted,
+.bannerPreference[aria-pressed="false"] .soundWaves,
+.themeSun { display: none; }
+.bannerPreference[aria-pressed="false"] .soundMuted,
+html[data-theme="dark"] .themeSun { display: initial; }
+html[data-theme="dark"] .themeMoon { display: none; }
+
 .menu section { position: relative; }
 
 .menu section.about {
@@ -261,12 +303,6 @@ body.menuActive { background: #f4f6f8 !important; }
     margin-bottom: 24px;
 }
 .menuTop .mapEditorToggle { margin-left: 0; }
-
-.menuPreferences {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
 
 .menu h1 { font-weight: normal; font-family: 'Grand Hotel', sans-serif; font-size: 44px; text-align: center; line-height: 1; }
 .menu h1 b { font-weight: normal; }
@@ -434,20 +470,6 @@ body.touch .menu .row.controls { display: none; }
 .menu .checkbox.active { background: #25a6a8; border-color: #25a6a8; color: #fff; }
 .menu .checkbox.active:hover { background: #1a7475; color: #fff; }
 .menu .checkbox.active:after { content: 'ON'; }
-
-.menu .menuPreference {
-    float: none;
-    width: auto;
-    height: auto;
-    padding: 8px 12px;
-    border-radius: 6px;
-    font: inherit;
-    font-size: 15px;
-    font-weight: bold;
-}
-.menu .menuPreference[data-option="sound"]:after { content: ' off'; }
-.menu .menuPreference[data-option="sound"].active:after { content: ' on'; }
-.menu .menuPreference[data-option="darkMode"]:after { content: none; }
 
 .menu .radios .num {
     padding: 0 10px; margin-right: 4px; color: #b6bec7; background: #fff; border: 1px solid #e2e6ea; border-radius: 4px;
@@ -1310,6 +1332,7 @@ body.editorPage .editorWrap {
 /* Phones */
 @media (max-width: 560px) {
     .siteBanner h1 { font-size: 32px !important; }
+    .gameBanner { padding-inline: 10px; }
     body.menuActive .menu { padding-top: 76px !important; }
     body.aboutPage .menu { padding-top: 76px; }
     body.authPage, body.editorPage { padding-top: 76px; }
@@ -1319,7 +1342,6 @@ body.editorPage .editorWrap {
     .menu .numBox { margin-bottom: 4px; }
     .menu a.start { font-size: 22px; }
     .menuTop { flex-wrap: wrap; }
-    .menu .menuPreference { padding-inline: 8px; }
     .authBox { width: auto; max-width: 320px; margin-left: 16px; margin-right: 16px; }
     body.aboutPage .menu section.about .powerupGrid { grid-template-columns: 1fr; }
 }
@@ -1462,6 +1484,10 @@ html[data-theme="dark"] .siteBanner {
     border-bottom-color: var(--border);
     box-shadow: 0 1px 4px var(--shadow);
 }
+
+html[data-theme="dark"] .bannerPreference { color: var(--text); }
+html[data-theme="dark"] .bannerPreference:hover { background: var(--hover-bg); color: var(--accent); }
+html[data-theme="dark"] .bannerPreference:focus-visible { outline-color: var(--accent); }
 
 html[data-theme="dark"] .siteBanner h1 .c6 {
     color: var(--ink);
