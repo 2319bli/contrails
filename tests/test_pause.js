@@ -4,7 +4,8 @@ const fs = require('fs');
 const path = require('path');
 
 const server = http.createServer((req, res) => {
-  const p = path.join('/Users/141pr/Documents/Battle noodles', req.url === '/' ? 'index.html' : req.url);
+  const pathname = new URL(req.url, 'http://localhost').pathname;
+  const p = path.join(__dirname, '..', pathname === '/' ? 'index.html' : pathname);
   fs.readFile(p, (err, data) => {
     if (err) { res.writeHead(404); res.end(); return; }
     const ext = path.extname(p);
@@ -23,7 +24,24 @@ const server = http.createServer((req, res) => {
   page.on('console', msg => {
     if (msg.type() === 'error' && !msg.text().includes('Failed to load resource')) errors.push(msg.text());
   });
-  await page.addInitScript(() => { window.disableAuth = true; });
+  await page.addInitScript(() => {
+    window.disableAuth = true;
+    window.musicPlaying = {};
+    const trackFor = audio => audio.src.match(/\/(quiet-menu\.mp3|neon-arcade\.m4a)$/)?.[1];
+    const originalPlay = HTMLMediaElement.prototype.play;
+    const originalPause = HTMLMediaElement.prototype.pause;
+    HTMLMediaElement.prototype.play = function() {
+      const track = trackFor(this);
+      if (!track) return originalPlay.call(this);
+      window.musicPlaying[track] = true;
+      return Promise.resolve();
+    };
+    HTMLMediaElement.prototype.pause = function() {
+      const track = trackFor(this);
+      if (!track) return originalPause.call(this);
+      window.musicPlaying[track] = false;
+    };
+  });
   await page.goto('http://localhost:8827/');
   await page.waitForTimeout(800);
 
@@ -42,7 +60,9 @@ const server = http.createServer((req, res) => {
     popup: $('.pausePopup').length,
     title: $('.pausePopup .pauseTitle').text(),
     y: Game.players[0] ? Game.players[0].y : 0,
-    menuActive: $('body').hasClass('menuActive')
+    menuActive: $('body').hasClass('menuActive'),
+    gameMusic: window.musicPlaying['neon-arcade.m4a'],
+    menuMusic: window.musicPlaying['quiet-menu.mp3']
   }));
 
   await page.evaluate(() => {
@@ -89,6 +109,9 @@ const server = http.createServer((req, res) => {
   const paused1 = await state();
   check('ESC pauses the game', before.state === 'started' && paused1.state === 'paused');
   check('pause popup shown', paused1.popup === 1 && paused1.title === 'Paused');
+  check('pause stops the game music', before.gameMusic === true && paused1.gameMusic === false);
+  await page.keyboard.press('KeyK');
+  check('an unrelated key keeps the music paused', (await state()).gameMusic === false);
 
   // --- simulation is frozen while paused ---------------------------------------
   await page.waitForTimeout(500);
@@ -100,11 +123,14 @@ const server = http.createServer((req, res) => {
   await page.waitForTimeout(400);
   const resumed = await state();
   check('ESC resumes the game', resumed.state === 'started' && resumed.popup === 0);
+  check('resuming restores the game music', resumed.gameMusic === true);
   check('worm moves after resume', resumed.y > paused2.y + 1);
 
   // --- Resume button --------------------------------------------------------------
   await esc();
   await page.waitForTimeout(200);
+  await page.click('.pausePopup .pauseTitle');
+  check('a tap on the pause menu keeps the music paused', (await state()).gameMusic === false);
   await page.click('.pausePopup .resume');
   await page.waitForTimeout(200);
   const resumedBtn = await state();
@@ -133,6 +159,7 @@ const server = http.createServer((req, res) => {
   await page.waitForTimeout(200);
   const quit = await state();
   check('Quit to menu works', quit.state === 'menu' && quit.menuActive === true && quit.popup === 0);
+  check('quitting from pause restores the menu music', quit.menuMusic === true && quit.gameMusic === false);
 
   console.log('errors:', errors);
   await browser.close();

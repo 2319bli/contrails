@@ -8,6 +8,7 @@ Music = new (function() {
 
     var audios = {};
     var mode = null; // 'menu', 'game' or null (silent)
+    var paused = false;
 
     function getAudio(key) {
         if (!audios[key]) {
@@ -23,20 +24,17 @@ Music = new (function() {
         return typeof Settings == "undefined" || Settings.sound;
     }
 
-    function tryPlay(key) {
-        if (!soundEnabled()) return;
+    function tryPlay() {
+        if (!mode || paused || !soundEnabled()) return;
         // play() returns a promise; ignore rejections (autoplay policies,
         // headless browsers, missing codec) so the game never breaks.
-        var p = getAudio(key).play();
+        var p = getAudio(mode).play();
         if (p && p.catch) p.catch(function() {});
     }
 
     // Browsers block audio before the first user gesture, so retry then.
-    function unlock() {
-        if (mode) tryPlay(mode);
-    }
-    document.addEventListener('pointerdown', unlock);
-    document.addEventListener('keydown', unlock);
+    document.addEventListener('pointerdown', tryPlay);
+    document.addEventListener('keydown', tryPlay);
 
     // Switch the current track ('menu', 'game' or null to stop all music).
     this.setMode = function(newMode) {
@@ -46,21 +44,24 @@ Music = new (function() {
             audios[mode].currentTime = 0;
         }
         mode = newMode;
-        if (mode) tryPlay(mode);
+        paused = false;
+        tryPlay();
     };
 
     this.pause = function() {
+        paused = true;
         if (mode && audios[mode]) audios[mode].pause();
     };
 
     this.resume = function() {
-        if (mode) tryPlay(mode);
+        paused = false;
+        tryPlay();
     };
 
     // Called when the sound setting is toggled: silence or restore the music.
     this.applySettings = function() {
         if (soundEnabled()) {
-            if (mode) tryPlay(mode);
+            tryPlay();
         } else if (mode && audios[mode]) {
             audios[mode].pause();
         }
