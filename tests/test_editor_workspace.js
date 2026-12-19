@@ -190,6 +190,40 @@ async function fixture(route) {
         for (let x = 150; x <= 900; x += 150) await page.mouse.click(...point(x, 540));
         await count(8);
         await visible('.spawnStatus.ready');
+
+        // A wall drawn after placement must invalidate the affected spawns.
+        await click('[data-tool=rect]');
+        await page.mouse.move(...point(110, 530));
+        await page.mouse.down();
+        await page.mouse.move(...point(940, 550), { steps: 4 });
+        await page.mouse.up();
+        const blocked = async () => {
+            assert.equal(await page.textContent('.spawnCount'), '6 blocked');
+            assert.equal(await page.locator('.publish').isDisabled(), true);
+            assert.equal(await page.locator('.playtest').isDisabled(), true);
+            assert.equal(await page.locator('.save').isEnabled(), true);
+        };
+        await blocked();
+        await click('.undo');
+        await visible('.spawnStatus.ready');
+        await click('.redo');
+        await blocked();
+        await saved();
+        await page.reload();
+        await visible('.spawnStatus.blocked');
+        await blocked();
+        await page.evaluate(() => MapEditor.publish());
+        assert.match(await page.textContent('.editorError'), /3, 4, 5, 6, 7, 8/);
+        assert.equal(maps[0].publicId, null);
+        await click('[data-tool=erase]');
+        await page.evaluate(() => MapEditor.setBrushSize(40));
+        await page.mouse.move(...point(110, 540));
+        await page.mouse.down();
+        await page.mouse.move(...point(940, 540), { steps: 12 });
+        await page.mouse.up();
+        await visible('.spawnStatus.ready');
+        assert.equal(await page.locator('.playtest').isEnabled(), true);
+        console.log('PASS walls invalidate spawn points across undo, redo and draft recovery');
         await click('.publish');
         await visible('.publishedMapLink');
         assert.equal(await page.locator('.publishedMapLink').getAttribute('href'), 'index.html?map=0000001');

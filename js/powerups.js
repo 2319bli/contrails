@@ -504,7 +504,7 @@ PowerupDig.prototype._dig = function () {
     }
 
     // Digging also detonates any mines caught in the forward semicircle.
-    var now = +new Date();
+    var now = Game.now();
     for (var i = Game.objects.length - 1; i >= 0; i--) {
         var obj = Game.objects[i];
         if (obj.type == 'Mine' && obj.active && now >= obj.armedAt) {

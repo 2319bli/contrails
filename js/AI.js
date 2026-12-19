@@ -265,7 +265,7 @@ AI = new (function() {
             }
             else if (obj.type == "Bomb") {
                 if (obj.owner == player.number) continue;
-                var elapsed = (+new Date()) - obj.created;
+                var elapsed = Game.now() - obj.created;
                 if (elapsed > 950) continue; // about to explode, no time to dodge
                 var rad = obj.angle * DEG;
                 var tx = obj.origX + Math.sin(rad) * obj.targetDistance;
@@ -290,7 +290,7 @@ AI = new (function() {
             }
             else if (obj.type == "Mine") {
                 if (obj.owner == player.number) continue;
-                if (!obj.active || (+new Date()) < obj.armedAt) continue;
+                if (!obj.active || Game.now() < obj.armedAt) continue;
                 var dx = obj.x - player.x;
                 var dy = obj.y - player.y;
                 var dist = Math.sqrt(dx * dx + dy * dy);
@@ -371,7 +371,7 @@ AI = new (function() {
             if (obj.type == "Bullet") range = 240;
             if (obj.type == "Explosion") range = Explosion.diameter * 0.5 + 60;
             if (obj.type == "Mine") {
-                if (!obj.active || (+new Date()) < obj.armedAt) continue;
+                if (!obj.active || Game.now() < obj.armedAt) continue;
                 range = obj.diameter * 0.5 + 50;
             }
             if (d > range) continue;
@@ -577,7 +577,7 @@ AI = new (function() {
 
         if (!player.aiState) player.aiState = {};
         var state = player.aiState;
-        var now = +new Date();
+        var now = Game.now();
         var powerup = player.powerup;
         var type = powerup.type;
         var nearest = self.nearestOpponent(player);

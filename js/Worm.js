@@ -307,7 +307,7 @@ Worm.prototype._interactWithObjects = function() {
             this.lastDraw = true;
             this.die();
         }
-        else if (Game.objects[i].type == 'Mine' && Game.objects[i].active && (+new Date()) >= Game.objects[i].armedAt && Game.objects[i].inside (this.x, this.y, this.thickness) ) {
+        else if (Game.objects[i].type == 'Mine' && Game.objects[i].active && Game.now() >= Game.objects[i].armedAt && Game.objects[i].inside (this.x, this.y, this.thickness) ) {
             Game.objects[i].explode();
         }
         else if (Game.objects[i].type == 'Bullet') {

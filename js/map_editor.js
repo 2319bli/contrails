@@ -15,6 +15,7 @@ $(function() {
     var brushSizes = [4, 10, 20, 40];
     var isDrawing = false;
     var spawns = [];
+    var blockedSpawns = [];
     // History states of the same document share its name and cloud identity.
     var currentMap = { id: null, publicId: null, name: '' };
     var draftKey = 'contrails.editorDraft';
@@ -99,6 +100,7 @@ $(function() {
     }).observe(canvas);
 
     function drawSpawnMarker(cx, cy, number, angle) {
+        var blocked = blockedSpawns.includes(number);
         var editing = currentTool === 'spawn';
         var selected = editing && number === selectedSpawn + 1;
         if (selected && headingPreview !== null) angle = headingPreview;
@@ -122,7 +124,7 @@ $(function() {
         ctx.lineWidth = 2.5;
         ctx.lineJoin = 'round';
         ctx.stroke();
-        ctx.fillStyle = selected ? '#116669' : '#178386';
+        ctx.fillStyle = blocked ? '#8a1925' : selected ? '#116669' : '#178386';
         ctx.fill();
         ctx.restore();
         if (selected) {
@@ -132,10 +134,17 @@ $(function() {
             ctx.lineWidth = 2;
             ctx.stroke();
         }
+        if (blocked) {
+            ctx.beginPath();
+            ctx.arc(0, 0, 13, 0, Math.PI * 2);
+            ctx.strokeStyle = '#8a1925';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+        }
         // Numbered marker.
         ctx.beginPath();
         ctx.arc(0, 0, 8, 0, Math.PI * 2);
-        ctx.fillStyle = '#178386';
+        ctx.fillStyle = blocked ? '#8a1925' : '#178386';
         ctx.fill();
         ctx.strokeStyle = '#fff';
         ctx.lineWidth = 2;
@@ -245,8 +254,8 @@ $(function() {
         updatePublishedLink();
         scheduleDraft();
         wallCtx.putImageData(state.image, 0, 0);
+        updateCounters(state.image);
         composite();
-        updateCounters();
         updateHistoryButtons();
     }
 
@@ -255,7 +264,9 @@ $(function() {
         if (historyIndex < history.length - 1) {
             history = history.slice(0, historyIndex + 1);
         }
-        history.push(getHistoryState());
+        var state = getHistoryState();
+        history.push(state);
+        updateCounters(state.image);
         if (history.length > maxHistory) {
             history.shift();
         } else {
@@ -440,10 +451,11 @@ $(function() {
         return allowOutside ? { x: x, y: y } : { x: clamp(x, 0, W), y: clamp(y, 0, H) };
     }
 
-    function isWallPixel(cx, cy) {
+    function isWallPixel(cx, cy, image) {
         var ix = Math.floor(cx);
         var iy = Math.floor(cy);
         if (ix < 0 || ix >= W || iy < 0 || iy >= H) return false;
+        if (image) return image.data[(iy * W + ix) * 4 + 3] > 0;
         var pixel = wallCtx.getImageData(ix, iy, 1, 1).data;
         return pixel[3] > 0;
     }
@@ -594,16 +606,46 @@ $(function() {
         return true;
     }
 
-    function updateCounters() {
+    function findBlockedSpawns(image) {
+        var blocked = [];
+        spawns.forEach(function(s, i) {
+            if (isWallPixel(s.cx, s.cy, image)) blocked.push(i + 1);
+        });
+        return blocked;
+    }
+
+    function blockedMessage(blocked) {
+        return 'Move the marked spawns or erase the walls covering ' + blocked.join(', ') + '.';
+    }
+
+    function updateCounters(image) {
         syncSpawnControls();
+        // Reuse the undo snapshot after each edit, never the canvas with markers.
+        var blocked = findBlockedSpawns(image);
+        var changed = blocked.join() !== blockedSpawns.join();
+        blockedSpawns = blocked;
+        if (changed) composite();
         var busy = uploadPending || imageLoading;
-        var ready = spawns.length === 8;
-        $modal.find('.spawnCount').text(spawns.length + '/8');
-        $modal.find('.spawnStatus').toggleClass('ready', ready);
+        var ready = spawns.length === 8 && !blocked.length;
+        var warning = blocked.length ? blockedMessage(blocked) : '';
+        $modal.find('.spawnCount').text(blocked.length ? blocked.length + ' blocked' : spawns.length + '/8');
+        $modal.find('.spawnStatus').toggleClass('ready', ready).toggleClass('blocked', !!warning)
+            .attr('title', warning || 'Select the spawn tool. Place 8 spawn points to publish.');
         $modal.find('.save').prop('disabled', busy);
         $modal.find('.publish').prop('disabled', busy || !ready)
-            .attr('title', ready ? (currentMap.publicId ? 'Update the published map' : 'Publish this map') : 'Place 8 spawn points to publish');
-        $modal.find('.playtest,.download').prop('disabled', imageLoading);
+            .attr('title', warning || (ready ? (currentMap.publicId ? 'Update the published map' : 'Publish this map') : 'Place 8 spawn points to publish'));
+        $modal.find('.playtest').prop('disabled', imageLoading || !!warning)
+            .attr('title', warning || 'Playtest against the computer');
+        $modal.find('.download').prop('disabled', imageLoading);
+    }
+
+    function checkSpawns() {
+        var blocked = findBlockedSpawns();
+        if (!blocked.length) return true;
+        selectedSpawn = blocked[0] - 1;
+        setTool('spawn');
+        notice(blockedMessage(blocked), true);
+        return false;
     }
 
     function updateDuplicateButton() {
@@ -747,6 +789,7 @@ $(function() {
             $modal.find('.mapName').focus();
             return;
         }
+        if (publish && !checkSpawns()) return;
         if (publish && spawns.length !== 8) {
             notice('Place 8 spawn points to publish', true);
             return;
@@ -894,6 +937,7 @@ $(function() {
     });
 
     $modal.find('.playtest').on('click', function() {
+        if (!checkSpawns()) return;
         if (spawns.length < 2) {
             setTool('spawn');
             notice('Place at least 2 spawn points to play against the AI', true);
@@ -935,7 +979,7 @@ $(function() {
     }
 
     $modal.find('.tool').on('click', function() { setTool($(this).data('tool')); });
-    $modal.find('.spawnStatus').on('click', function() { setTool('spawn'); });
+    $modal.find('.spawnStatus').on('click', function() { if (checkSpawns()) setTool('spawn'); });
 
     function setColor(color) {
         lastColorTool = color;
@@ -1345,7 +1389,10 @@ $(function() {
         getMapImage: getMapImage,
         getWallCanvas: function() { return wallCanvas; },
         setTool: setTool,
-        drawLine: drawLine,
+        drawLine: function(x0, y0, x1, y1) {
+            drawLine(x0, y0, x1, y1);
+            updateCounters();
+        },
         fillArea: fillArea,
         drawObject: drawObject,
         addSpawn: function(cx, cy) { addSpawn(cx, cy); composite(); updateCounters(); },
