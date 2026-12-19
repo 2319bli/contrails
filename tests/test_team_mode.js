@@ -4,7 +4,8 @@ const fs = require('fs');
 const path = require('path');
 
 const server = http.createServer((req, res) => {
-  const p = path.join('/Users/141pr/Documents/Battle noodles', req.url === '/' ? 'index.html' : req.url);
+  const pathname = new URL(req.url, 'http://127.0.0.1').pathname;
+  const p = path.join(__dirname, '..', pathname === '/' ? 'index.html' : pathname);
   fs.readFile(p, (err, data) => {
     if (err) { res.writeHead(404); res.end(); return; }
     const ext = path.extname(p);
@@ -12,10 +13,10 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, {'Content-Type': ct});
     res.end(data);
   });
-}).listen(8826);
+}).listen(8826, '127.0.0.1');
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ chromiumSandbox: true });
   const page = await browser.newPage();
   const errors = [];
   const failures = [];
@@ -24,7 +25,7 @@ const server = http.createServer((req, res) => {
     if (msg.type() === 'error' && !msg.text().includes('Failed to load resource')) errors.push(msg.text());
   });
   await page.addInitScript(() => { window.disableAuth = true; });
-  await page.goto('http://localhost:8826/');
+  await page.goto('http://127.0.0.1:8826/');
   await page.waitForTimeout(800);
 
   function check(name, cond) {
@@ -76,7 +77,9 @@ const server = http.createServer((req, res) => {
   check('team mode disables start when all players are on the same team', invalidState.disabled);
   check('team mode shows error when all players are on the same team', /at least two different teams/.test(invalidState.error));
 
-  await page.click('.menu a.start');
+  check('invalid teams expose the disabled state to assistive technology', await page.isDisabled('.menu a.start'));
+  // Verify that the click handler also refuses to start an invalid game.
+  await page.dispatchEvent('.menu a.start', 'click');
   await page.waitForTimeout(200);
   const stillMenu = await page.evaluate(() => Game.state);
   check('team mode does not start when all players are on the same team', stillMenu !== 'started');
