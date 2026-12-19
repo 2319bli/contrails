@@ -254,6 +254,8 @@ footer.editorBar { border-top: 1px solid var(--border); min-height: 60px; }
 .mirrorControl:hover { background: var(--hover-bg); }
 .mirrorControl option { color: var(--ink); background: var(--surface); }
 #mapEditorModal .spawnStatus { background: var(--card-bg); }
+#mapEditorModal .spawnStatus.blocked { background: rgba(205,54,55,.12); color: var(--bad); }
+.spawnStatus.blocked span:last-child { display: none; }
 #mapEditorModal .spawnStatus.ready { background: rgba(57,184,115,.14); color: var(--good); }
 
 /* Saved maps and embedded game. */

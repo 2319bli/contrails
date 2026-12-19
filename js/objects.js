@@ -41,7 +41,7 @@ PowerupPickup.prototype.draw = function() {
     Game.ctx_fg.save();
     Game.ctx_fg.translate( cwidth / 2 , cheight / 2 );
     Game.ctx_fg.translate( this.x , -this.y );
-    var scale = 0.5 + Math.sin ( (new Date() - Game.roundStartedTime) / 200 + this.phase ) / 12;
+    var scale = 0.5 + Math.sin ( (Game.now() - Game.roundStartedTime) / 200 + this.phase ) / 12;
     Game.ctx_fg.scale( scale, scale );
     Game.ctx_fg.drawImage(img, - img.width / 2, - img.height / 2);
     Game.ctx_fg.restore();
@@ -144,7 +144,7 @@ Bomb = function(x, y, owner, angle) {
     this.angle = angle;
     this.targetDistance = 200;
     this.speed = 400;
-    this.created = +new Date();
+    this.created = Game.now();
     this.team = (Game.players[owner] && typeof Game.players[owner].team !== "undefined") ? Game.players[owner].team : -1;
 
     return this;
@@ -156,7 +156,7 @@ extend (Bomb, GameObject);
 
 Bomb.prototype.draw = function() {
 
-    var t = ((+new Date()) - this.created);
+    var t = (Game.now() - this.created);
 
     if (t < 500) {
         this.x = this.origX + Math.sin (this.angle * 0.017453) * this.targetDistance * (t / 500);
@@ -210,7 +210,7 @@ Explosion = function(x, y, owner) {
     GameObject.call(this, x, y, owner);
     this.type = "Explosion";
     this.diameter = 0;
-    this.created = +new Date();
+    this.created = Game.now();
     this.team = (Game.players[owner] && typeof Game.players[owner].team !== "undefined") ? Game.players[owner].team : -1;
     if (typeof Sounds != "undefined") Sounds.play('bomb');
 
@@ -224,7 +224,7 @@ Explosion.diameter = 160;
 
 Explosion.prototype.inside = function(x, y, thickness) {
     // The explosion expands over 300ms, so scale the kill radius with its current size.
-    var t = (+new Date()) - this.created;
+    var t = Game.now() - this.created;
     var scale = t < 300 ? (0.1 + (t / 300) * 0.9) : 1;
     var maxdist = Explosion.diameter * 0.5 * scale + thickness / 2;
     return pow2(this.x - x) + pow2(this.y - y) <= pow2(maxdist);
@@ -233,7 +233,7 @@ Explosion.prototype.inside = function(x, y, thickness) {
 
 Explosion.prototype.draw = function() {
 
-    var t = ((+new Date()) - this.created);
+    var t = (Game.now() - this.created);
 
     if (t < 300) {
         var img = Resources.images['img/explosion.png'];
@@ -288,7 +288,7 @@ Explosion.prototype.draw = function() {
         var blastRadius = this.diameter * 0.5;
         for (var i = Game.objects.length - 1; i >= 0; i--) {
             var obj = Game.objects[i];
-            if (obj.type == 'Mine' && obj.active && (+new Date()) >= obj.armedAt) {
+            if (obj.type == 'Mine' && obj.active && Game.now() >= obj.armedAt) {
                 var dx = obj.x - this.x;
                 var dy = obj.y - this.y;
                 if (dx * dx + dy * dy <= pow2(blastRadius + obj.diameter * 0.5)) {
@@ -328,7 +328,7 @@ Explosion.prototype.draw = function() {
         var blastRadius = Explosion.diameter * 0.5;
         for (var i = Game.objects.length - 1; i >= 0; i--) {
             var obj = Game.objects[i];
-            if (obj.type == 'Mine' && obj.active && (+new Date()) >= obj.armedAt) {
+            if (obj.type == 'Mine' && obj.active && Game.now() >= obj.armedAt) {
                 var dx = obj.x - this.x;
                 var dy = obj.y - this.y;
                 if (dx * dx + dy * dy <= pow2(blastRadius + obj.diameter * 0.5)) {
@@ -353,7 +353,7 @@ Mine = function(x, y, owner) {
     // Hitbox radius is half the bomb's kill radius (Explosion.diameter / 4).
     this.diameter = Explosion.diameter * 0.5;
     this.active = true;
-    this.created = +new Date();
+    this.created = Game.now();
     this.armedAt = this.created + 2000; // 2s arming delay so the owner doesn't blow up instantly
     this.phase = Math.random() * Math.PI * 2;
     this.team = (Game.players[owner] && typeof Game.players[owner].team !== "undefined") ? Game.players[owner].team : -1;
@@ -367,7 +367,7 @@ extend(Mine, GameObject);
 
 Mine.prototype.draw = function() {
     // A direct hit from a bullet detonates the mine immediately.
-    var now = +new Date();
+    var now = Game.now();
     if (now < this.armedAt) {
         // Draw unarmed mine without checking triggers.
     } else {
@@ -384,7 +384,7 @@ Mine.prototype.draw = function() {
     Game.ctx_fg.translate( cwidth / 2 , cheight / 2 );
     Game.ctx_fg.translate( this.x , -this.y );
 
-    var pulse = 0.9 + 0.1 * Math.sin ( ((+new Date()) - this.created) / 150 + this.phase );
+    var pulse = 0.9 + 0.1 * Math.sin ( (Game.now() - this.created) / 150 + this.phase );
     Game.ctx_fg.scale( pulse * 0.6, pulse * 0.6 );
     Game.ctx_fg.drawImage(img, - img.width / 2, - img.height / 2);
     Game.ctx_fg.restore();

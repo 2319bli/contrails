@@ -5,16 +5,30 @@ GameMap = new (function() {
     this.spawnLocations = [];
 
     
-    this.loadRandomMap = function(callback) {
+    // A late response or image decode must never draw over a newer round.
+    var loadVersion = 0;
+    this.cancelLoad = function() { loadVersion++; };
+
+    this.loadRandomMap = function(callback, onError) {
+        var version = ++loadVersion;
+        function failed() {
+            if (version === loadVersion && onError) onError();
+        }
         if (self.playtestMap) {
             self.currentMap = -2;
-            drawCustomMap(self.playtestMap, callback);
+            drawCustomMap(self.playtestMap, callback, failed, version);
             return;
         }
-        if (typeof Settings != "undefined" && typeof Settings.map === "string" && Settings.map.indexOf("custom:") === 0) {
-            this.currentMap = -2;
+        if (typeof Settings.map === "string" && Settings.map.indexOf("custom:") === 0) {
+            self.currentMap = -2;
             var publicId = Settings.map.split(":")[1];
-            self.loadCustomMap(publicId, callback);
+            ContrailsApi.request({
+                type: 'GET', url: '/api/maps/' + publicId, dataType: 'json', timeout: 15000
+            }).done(function(res) {
+                if (version !== loadVersion) return;
+                if (!res || res.publicId !== publicId) return failed();
+                drawCustomMap(res, callback, failed, version);
+            }).fail(failed);
             return;
         }
 
@@ -44,6 +58,7 @@ GameMap = new (function() {
         } else {
             var img  = new Image();
             img.onload = function() {
+                if (version !== loadVersion) return;
                 // Draw the visible map on the background layer (display only).
                 Game.ctx.clearRect(0, 0, cwidth, cheight);
                 Game.ctx_under.clearRect(0, 0, cwidth, cheight);
@@ -53,6 +68,7 @@ GameMap = new (function() {
                 // when the page is opened via file:// (which taints the canvas).
                 var mask = new Image();
                 mask.onload = function() {
+                    if (version !== loadVersion) return;
                     var off = document.createElement('canvas');
                     off.width = cwidth;
                     off.height = cheight;
@@ -64,6 +80,7 @@ GameMap = new (function() {
                     callback();
                 };
                 mask.onerror = function() {
+                    if (version !== loadVersion) return;
                     Game.virtualPixels = Game.ctx_fg.createImageData(cwidth, cheight);
                     self.generateSpawnPoints();
                     callback();
@@ -71,6 +88,7 @@ GameMap = new (function() {
                 mask.src = "data:image/png;base64," + MapMasks[mapNum - 1];
             };
             img.onerror = function() {
+                if (version !== loadVersion) return;
                 Game.ctx.clearRect(0, 0, cwidth, cheight);
                 Game.ctx_bg.clearRect(0, 0, cwidth, cheight);
                 Game.ctx_under.clearRect(0, 0, cwidth, cheight);
@@ -82,21 +100,13 @@ GameMap = new (function() {
         }
     }
 
-    this.loadCustomMap = function(publicId, callback) {
-        ContrailsApi.request({
-            type: 'GET',
-            url: '/api/maps/' + publicId.toUpperCase(),
-            dataType: 'json'
-        }).done(function(res) {
-            drawCustomMap(res, callback);
-        }).fail(function() {
-            self.fallbackBlankMap(callback);
-        });
-    }
-
-    function drawCustomMap(res, callback) {
+    function drawCustomMap(res, callback, failed, version) {
+        if (!res.image || !Array.isArray(res.spawns) || res.spawns.length < Settings.players) {
+            return failed();
+        }
         var img = new Image();
         img.onload = function() {
+            if (version !== loadVersion) return;
             Game.ctx.clearRect(0, 0, cwidth, cheight);
             Game.ctx_under.clearRect(0, 0, cwidth, cheight);
             self._drawBackgroundMap(img);
@@ -121,20 +131,8 @@ GameMap = new (function() {
             self.spawnLocations.shuffle();
             callback();
         };
-        img.onerror = function() {
-            self.fallbackBlankMap(callback);
-        };
+        img.onerror = failed;
         img.src = res.image;
-    }
-
-    this.fallbackBlankMap = function(callback) {
-        Game.ctx.clearRect(0, 0, cwidth, cheight);
-        Game.ctx_bg.clearRect(0, 0, cwidth, cheight);
-        Game.ctx_under.clearRect(0, 0, cwidth, cheight);
-        self._clearBackgroundMap();
-        Game.virtualPixels = Game.ctx_fg.createImageData(cwidth, cheight);
-        self.generateSpawnPoints();
-        callback();
     }
 
     this._clearBackgroundMap = function() {

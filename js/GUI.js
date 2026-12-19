@@ -90,6 +90,7 @@ GUI = new (function() {
         function bindKey (keyCode) {
             if (keyCode == 27) {
                 $(".key.focused").removeClass("focused");
+                return;
             }
             else if (keyCode == 8) {
                 keyCode = 0;
@@ -121,7 +122,7 @@ GUI = new (function() {
                 bindKey(e.keyCode);
                 return false;
             }
-            else if (e.keyCode == 32 && !$(e.target).is('.bannerPreference')) {
+            else if (e.keyCode == 32 && !$(e.target).closest('input, textarea, select, button, [contenteditable], [role=button]').length) {
                 if (!$(".menu a.start").hasClass('disabled')) Game.startGame();
             }
         });
@@ -181,6 +182,7 @@ GUI = new (function() {
             Settings[option] = val;
             Settings.save();
             if (option === "map") {
+                resetMapPreview();
                 setMapQuery();
                 self.onMapOptionChanged(val);
             }
@@ -217,12 +219,13 @@ GUI = new (function() {
                     if (distinct.indexOf(teams[i]) === -1) distinct.push(teams[i]);
                 }
                 if (distinct.length < 2) {
-                    $start.addClass("disabled");
+                    $start.addClass("disabled").attr('aria-disabled', 'true');
                     $error.text("Team mode needs at least two different teams.");
                     return;
                 }
             }
-            $start.toggleClass('disabled', Settings.map === 'custom');
+            var disabled = Settings.map === 'custom';
+            $start.toggleClass('disabled', disabled).attr('aria-disabled', String(disabled));
             $error.text("");
         }
         self.validateTeams = validateTeams;
@@ -261,73 +264,88 @@ GUI = new (function() {
                 return false;
             }
         });
-        self.onMapOptionChanged(Settings.map);
 
-        $(".menu .loadCustomMap").click(function() {
-            var hex = $(".menu .customMapId").val().replace(/[^0-9a-fA-F]/g, '');
-            if (hex.length !== 7) {
-                $(".menu .customMapInput .error").text('Enter a 7-digit hex code');
-                return false;
-            }
-            ContrailsApi.request({
-                type: 'GET',
-                url: '/api/maps/' + hex.toUpperCase()
-            }).done(function(res) {
-                Settings.map = 'custom:' + res.publicId;
-                Settings.save();
-                setMapQuery(res.publicId);
-                validateTeams();
-                $(".menu .customMapInput .error").text('');
-                $(".menu .customMapPreview").attr('src', res.image).show();
-                $(".menu .customMapName").text(res.name || 'Custom map');
-                $(".menu .customMapAuthor").text('by ' + (res.author || 'Unknown'));
-                $(".menu .customMapMeta").css('display', 'flex');
-            }).fail(function() {
-                $(".menu .customMapInput .error").text('Map not found');
-                $(".menu .customMapPreview").hide();
-                $(".menu .customMapMeta").hide();
-            });
-            return false;
+        var $code = $('.menu .customMapId');
+        var $message = $('.menu .customMapError');
+        var mapVersion = 0;
+
+        function resetMapPreview() {
+            mapVersion++;
+            $message.text('');
+            $('.menu .customMapPreview, .menu .customMapMeta').hide();
+        }
+
+        // Entering a code, opening a link and restoring a previous choice all
+        // require a successful lookup before the menu can launch that map.
+        function invalidateCustomMap() {
+            resetMapPreview();
+            setMapQuery();
+            Settings.map = 'custom';
+            validateTeams();
+        }
+        self.customMapFailed = function(message) {
+            invalidateCustomMap();
+            Settings.save();
+            $message.text(message);
+        };
+        $code.on('input', function() {
+            var changed = Settings.map !== 'custom';
+            invalidateCustomMap();
+            if (changed) Settings.save();
         });
 
-        var sharedMap = new URLSearchParams(window.location.search).get('map');
-        var mapHex = /^[0-9a-f]{7}$/i.test(sharedMap || '') ? sharedMap.toUpperCase() : null;
-
-        // The shared link takes precedence over the last map played on this browser.
-        if (!mapHex && typeof Settings.map === 'string' && Settings.map.indexOf('custom:') === 0) {
-            var hex = Settings.map.split(':')[1];
-            $(".menu .radios > [data-value=custom]").addClass("active");
-            $(".menu .customMapId").val(hex);
-            self.onMapOptionChanged(Settings.map);
+        function loadCode() {
+            var hex = $code.val().trim().toUpperCase();
+            // Keep the incoming link intact across a refresh while it loads.
+            resetMapPreview();
+            Settings.map = 'custom';
+            validateTeams();
+            if (!/^[0-9A-F]{7}$/.test(hex)) {
+                self.customMapFailed('Enter a 7-digit hex code');
+                return;
+            }
+            var version = mapVersion;
+            $message.text('Loading…');
             ContrailsApi.request({
-                type: 'GET',
-                url: '/api/maps/' + hex.toUpperCase()
+                type: 'GET', url: '/api/maps/' + hex, dataType: 'json', timeout: 15000
             }).done(function(res) {
-                $(".menu .customMapPreview").attr('src', res.image).show();
-                $(".menu .customMapName").text(res.name || 'Custom map');
-                $(".menu .customMapAuthor").text('by ' + (res.author || 'Unknown'));
-                $(".menu .customMapMeta").css('display', 'flex');
+                if (version !== mapVersion) return;
+                if (!res || res.publicId !== hex || !res.image || !Array.isArray(res.spawns) || res.spawns.length < 8) {
+                    self.customMapFailed('This map is incomplete. Choose another map.');
+                    return;
+                }
+                Settings.map = 'custom:' + hex;
+                Settings.save();
+                setMapQuery(hex);
+                validateTeams();
+                $message.text('');
+                $('.menu .customMapPreview').attr('src', res.image).show();
+                $('.menu .customMapName').text(res.name || 'Custom map');
+                $('.menu .customMapAuthor').text('by ' + (res.author || 'Unknown'));
+                $('.menu .customMapMeta').css('display', 'flex');
+            }).fail(function(xhr) {
+                if (version !== mapVersion) return;
+                self.customMapFailed(xhr.status === 404 ? 'Map not found' : 'Could not load map. Try again.');
             });
         }
 
-        // Allow linking directly to a custom map via ?map=PUBLICID (e.g. from Browse maps).
-        if (mapHex) {
-            Settings.map = 'custom:' + mapHex;
-            Settings.save();
-            validateTeams();
-            $('.menu .radios[data-option="map"] > .active').removeClass("active");
-            $(".menu .radios > [data-value=custom]").addClass("active");
+        $('.menu .loadCustomMap').click(function() {
+            loadCode();
+            return false;
+        });
+
+        var code = new URLSearchParams(window.location.search).get('map');
+        if (code === null && typeof Settings.map === 'string' && Settings.map.indexOf('custom:') === 0) {
+            code = Settings.map.slice(7);
+        }
+        if (code !== null) {
+            $('.menu .radios[data-option="map"] > .active').removeClass('active');
+            $customMap.addClass('active');
+            $code.val(code);
+            self.onMapOptionChanged('custom');
+            loadCode();
+        } else {
             self.onMapOptionChanged(Settings.map);
-            $(".menu .customMapId").val(mapHex);
-            ContrailsApi.request({
-                type: 'GET',
-                url: '/api/maps/' + mapHex
-            }).done(function(res) {
-                $(".menu .customMapPreview").attr('src', res.image).show();
-                $(".menu .customMapName").text(res.name || 'Custom map');
-                $(".menu .customMapAuthor").text('by ' + (res.author || 'Unknown'));
-                $(".menu .customMapMeta").css('display', 'flex');
-            });
         }
     }
 
@@ -361,6 +379,21 @@ GUI = new (function() {
     }
 
 
+
+    this.layoutTouchPanels = function(w, h, bar, topBar, bottomBar) {
+        // Give the shorter edges the full screen span. The longer pair stops
+        // at the corners so no two players share a hit target after rotation.
+        var portrait = h >= w;
+        var sideWidth = portrait ? h - topBar - bottomBar : h;
+        var inset = portrait ? 0 : bar;
+        $('.touchPanel').height(bar);
+        $('.touchPanel.left, .touchPanel.right').width(sideWidth);
+        $('.touchPanel.left').css('bottom', h - (portrait ? topBar : 0));
+        $('.touchPanel.right').css('bottom', portrait ? bottomBar : 0);
+        $('.touchPanel.top, .touchPanel.bottom').css({ left: inset, right: inset });
+        $('.touchPanel.left').toggleClass('two', Game.numPlayers >= 3);
+        $('.touchPanel.right').toggleClass('two', Game.numPlayers >= 4);
+    }
 
     this.updateTouchBoundingBoxes = function() {
 

@@ -457,7 +457,9 @@ body.touch .menu .row.controls { display: none; }
 .menu .mode .radios { float: left; }
 .menu .map .radios {
     display: grid;
-    grid-template-columns: repeat(6, 50px);
+    grid-template-columns: repeat(auto-fit, 54px);
+    width: 100%;
+    max-width: 364px;
     gap: 8px;
 }
 .menu .map .radios img { width: 50px; height: 36px; opacity: 0.55; cursor: pointer; border: solid 2px transparent; border-radius: 4px; }
@@ -700,7 +702,7 @@ body.touch .touchPanel { display: block; }
 }
 
 .touchPanel > .panel {
-    position: absolute; top: 0; height: 80px; width: 320px;
+    position: absolute; top: 0; width: min(320px, 100%); height: 100%;
     -webkit-transition: background-color 0.25s linear;
     -moz-transition:    background-color 0.25s linear;
     -ms-transition:     background-color 0.25s linear;
@@ -711,17 +713,27 @@ body.touch .touchPanel { display: block; }
 .touchPanel > .panel.p2 { right: 0; }
 .touchPanel > .panel.p3 { left: 0; }
 
-.touchPanel > .panel.p4 { left: 50%; margin-left: -160px; }
-.touchPanel.two > .panel.p4 { left: 50%; margin-left: -360px; }
-.touchPanel.two > .panel.p6 { left: 50%; margin-left: 40px; }
-
-.touchPanel > .panel.p5 { left: 50%; margin-left: -160px; }
-.touchPanel.two > .panel.p5 { left: 50%; margin-left: -360px; }
-.touchPanel.two > .panel.p7 { left: 50%; margin-left: 40px; }
-
-.touchPanel > .panel .player { float: left; width: 80px; height: 80px; box-sizing: border-box; }
+/* Two panels share an edge. Preserve the center gap when there is room. */
+.touchPanel.two > .panel { width: min(320px, 50%); }
+.touchPanel.top > .panel, .touchPanel.bottom > .panel {
+    left: 50%;
+    transform: translateX(-50%);
+}
+.touchPanel:is(.top,.bottom).two > .panel {
+    --gap: clamp(0px, 50% - 320px, 40px);
+    left: calc(50% - var(--gap));
+    transform: translateX(-100%);
+}
+.touchPanel:is(.top,.bottom).two > .panel:last-child {
+    left: calc(50% + var(--gap));
+    transform: none;
+}
+.touchPanel > .panel .player {
+    float: left; width: 25%; height: 100%; box-sizing: border-box;
+    container-type: inline-size;
+}
 .touchPanel > .panel .touchButton {
-    position: relative; float: left; width: 80px; height: 80px; box-sizing: border-box;
+    position: relative; float: left; width: 25%; height: 100%; box-sizing: border-box;
     background: rgba(128, 128, 128, 0.5); border: solid 2px rgba(255,255,255, 0.7); border-width: 0px 1px 0px 1px;
 }
 
@@ -731,11 +743,18 @@ body.touch .touchPanel { display: block; }
 
 .touchPanel .touchButton:after {
     content:''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-    background: url('img/btn_left.png') 50% 50% no-repeat; background-size: 70px 70px;
+    background: url('img/btn_left.png') 50% 50% no-repeat; background-size: contain;
 }
 .touchPanel .touchButton.left:after { background-image: url('img/btn_left.png'); }
 .touchPanel .touchButton.right:after { background-image: url('img/btn_right.png'); }
 .touchPanel .touchButton.action:after { background-image: url('img/btn_action.png'); }
+
+@media (max-width: 640px), (max-height: 640px) {
+    .touchPanel .player { padding: 4px; }
+    body.touch .touchPanel .player .name { font-size: min(16px, 32cqw); white-space: nowrap; }
+    .touchPanel .player .score { font-size: 15px; }
+    .touchPanel .player img.powerup { top: 4px; right: 3px; width: min(26px, 50cqw); height: auto; }
+}
 
 
 
@@ -950,9 +969,10 @@ body.authPage .authBox .back:hover { color: #25a6a8; }
     .menu section.about { order: 2; float: none; width: 100%; margin-bottom: 24px; }
     .menu section.start { order: 3; }
     .menu .powerups .radios,
-    .menu .map .radios,
     .menu .mode .radios { width: 100%; max-width: 460px; }
     .menu .customMapInput { padding-left: 0; }
+    .menu .customMapPreview { max-width: 52%; }
+    .menu .customMapMeta { min-width: 0; overflow-wrap: anywhere; }
 
 }
 
@@ -961,7 +981,6 @@ body.authPage .authBox .back:hover { color: #25a6a8; }
     .siteBanner h1 { font-size: 32px !important; }
     .gameBanner { padding-inline: 10px; }
     body.menuActive .menu { padding-top: 76px !important; }
-    body.aboutPage .menu { padding-top: 76px; }
     body.authPage { padding-top: 76px; }
     .menu { font-size: 18px; padding: 16px 14px 32px; }
     .menu .row label { float: none; width: auto; display: block; margin-bottom: 6px; }
@@ -970,7 +989,6 @@ body.authPage .authBox .back:hover { color: #25a6a8; }
     .menu a.start { font-size: 22px; }
     .menuTop { flex-wrap: wrap; }
     .authBox { width: auto; max-width: 320px; margin-left: 16px; margin-right: 16px; }
-    body.aboutPage .menu section.about .powerupGrid { grid-template-columns: 1fr; }
 }
 
 
@@ -1045,6 +1063,13 @@ body.aboutPage .menu section.about .powerupCard p {
     font-size: 14px;
     color: #5b6470;
     line-height: 1.4;
+}
+@media (max-width: 560px) {
+    body.aboutPage .menu { padding-top: 76px; }
+    body.aboutPage .menu .content { padding-inline: 0; }
+    body.aboutPage .menu section.about { padding: 18px; }
+    body.aboutPage .menu section.about .powerupGrid { grid-template-columns: 1fr; gap: 10px; }
+    body.aboutPage .menu section.about .powerupCard { padding: 14px; }
 }
 body.aboutPage .menu section.about a {
     color: #25a6a8;
@@ -1153,6 +1178,11 @@ html[data-theme="dark"] .authToggle:hover,
 html[data-theme="dark"] .menu section.about .aboutLink:hover,
 html[data-theme="dark"] body.aboutPage .menu section.about .backLink:hover {
     background: var(--accent-hover);
+}
+
+html[data-theme="dark"] .menu section.about a.aboutLink,
+html[data-theme="dark"] .menu section.about a.aboutLink:hover {
+    color: #101921;
 }
 
 html[data-theme="dark"] .menu a.start.disabled {

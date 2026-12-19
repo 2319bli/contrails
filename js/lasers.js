@@ -71,7 +71,7 @@ Lasers = new (function() {
     this.update = function() {
         if (Settings.mode !== 'laser') return;
 
-        var now = +new Date();
+        var now = Game.now();
 
         while (now >= self.nextFire + self.duration) {
             self.nextFire += self.cycle;

@@ -216,6 +216,12 @@ Game = new (function() {
 
     this.roundStartedTime = 0;
 
+    // One time base for hazards, AI and scoring. Loading and pauses cost no play time.
+    var pausedAt = null, pausedMs = 0;
+    this.now = function() {
+        return (pausedAt === null ? Date.now() : pausedAt) - pausedMs;
+    };
+
 
     this.init = function() {
         this.ctx = $("#canvas_main")[0].getContext('2d');
@@ -309,8 +315,6 @@ Game = new (function() {
         }
 
         this.state = "loading";
-        this.roundStartedTime = +new Date();
-        if (typeof Lasers != "undefined") Lasers.reset(this.roundStartedTime);
 
         this.ctx.clearRect (0, 0, cwidth, cheight);
         this.ctx_under.clearRect (0, 0, cwidth, cheight);
@@ -327,6 +331,10 @@ Game = new (function() {
         this.objects = [];
 
         GameMap.loadRandomMap(function() {
+            pausedAt = null;
+            pausedMs = 0;
+            self.roundStartedTime = self.now();
+            if (typeof Lasers != "undefined") Lasers.reset(self.roundStartedTime);
             self.state = "started";
 
             self._initialSlowdown = 5;
@@ -372,6 +380,9 @@ Game = new (function() {
                 //if (i != nd)
                 setTimeout(bla(i), Math.floor(Math.random() * 1500) + 1);
             }*/
+        }, function() {
+            self.quitGame();
+            if (!GameMap.playtestMap) GUI.customMapFailed('Could not load this map. Try loading it again.');
         });
     }
 
@@ -411,6 +422,7 @@ Game = new (function() {
 
     this.pauseGame = function() {
         if (self.state != "started") return;
+        pausedAt = Date.now();
         self.state = "paused";
         Music.pause();
         GUI.showPausePopup();
@@ -420,6 +432,9 @@ Game = new (function() {
 
     this.resumeGame = function() {
         if (self.state != "paused") return;
+        pausedMs += Date.now() - pausedAt;
+        pausedAt = null;
+        FPS.reset();
         GUI.closePausePopup();
         self.state = "started";
         Music.resume();
@@ -428,6 +443,7 @@ Game = new (function() {
 
 
     this.quitGame = function() {
+        GameMap.cancelLoad();
         if (GameMap.playtestMap) {
             Music.setMode(null);
             self.quit = true;
@@ -549,7 +565,7 @@ Game = new (function() {
         FPS.onTick();
         //self.dbg.innerHTML = FPS.getFPSStat(); //fps;
 
-        if (self._initialSlowdown > 1) {
+        if (self.state == "started" && self._initialSlowdown > 1) {
             self._initialSlowdown = Math.max(1, self._initialSlowdown - 3 / fps);
             window.fps *= self._initialSlowdown;
         }
@@ -683,7 +699,7 @@ Game = new (function() {
     this.addDeadPlayer = function (playerNum) {
 
         self.playersDead.push({
-            time: +new Date(),
+            time: self.now(),
             player: playerNum,
             team: self.players[playerNum] ? self.players[playerNum].team : undefined
         });
@@ -707,14 +723,14 @@ Game = new (function() {
         var th, tw, ot = 0, ol = 0;
 
         if ($("body").hasClass("touch")) {
-            ol = 80;
-            w -= 160;
-
-            if (self.numPlayers > 4 ) h -= 80;
-            if (self.numPlayers > 5 ) {
-                h -= 80;
-                ot = 80;
-            }
+            var bar = Math.min(80, Math.floor(Math.min(w, h) / 6));
+            var topBar = self.numPlayers > 5 ? bar : 0;
+            var bottomBar = self.numPlayers > 4 ? bar : 0;
+            GUI.layoutTouchPanels(w, h, bar, topBar, bottomBar);
+            ol = bar;
+            ot = topBar;
+            w -= 2 * bar;
+            h -= topBar + bottomBar;
         }
         else {
             w -= 152;
@@ -739,7 +755,6 @@ Game = new (function() {
         });
 
         if (Settings.touch) {
-            $(".touchPanel.left, .touchPanel.right").css("width", window.innerHeight+"px");
             GUI.updateTouchBoundingBoxes();
         }
     }
